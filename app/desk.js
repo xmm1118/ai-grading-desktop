@@ -461,7 +461,9 @@
     const url = typeof input === "string" ? input : input instanceof URL ? input.href : (input && input.url) || "";
     if (/\/api\/convert\/doc-to-docx/.test(url)) return docConvert(init.body);
     let abs = ""; try { abs = new URL(url, location.href).href; } catch (e) {}
-    if (/^https?:\/\//i.test(abs) && !abs.startsWith(location.origin + "/")) {
+    // Tauri 在 Windows 上自己也用 fetch 走 http://ipc.localhost 传命令，这些必须放行，不然会自己转自己卡死
+    let host = ""; try { host = new URL(abs).hostname; } catch (e) {}
+    if (/^https?:\/\//i.test(abs) && !abs.startsWith(location.origin + "/") && !/(^|\.)(ipc|asset|tauri)\.localhost$/i.test(host)) {
       const sig = init.signal;
       if (sig && sig.aborted) throw new DOMException("已取消", "AbortError");
       let body = init.body;
