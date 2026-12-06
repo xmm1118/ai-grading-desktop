@@ -132,7 +132,8 @@ def invoke(cmd, args):
 
 
 INIT = """
-window.__TAURI_INTERNALS__ = { invoke: (cmd, args) => window.__mockInvoke(cmd, JSON.stringify(args || {})).then((r) => { const v = JSON.parse(r); if ('err' in v) throw v.err; return v.ok; }) };
+// 跟 Windows 上的 Tauri 一样：命令走 fetch('http://ipc.localhost/<命令>')（2026-12-06 真机发现 fetch 拦截会把它转给自己卡死）
+window.__TAURI_INTERNALS__ = { invoke: (cmd, args) => fetch('http://ipc.localhost/' + cmd, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) }).then((r) => r.json()).then((v) => { if ('err' in v) throw v.err; return v.ok; }) };
 """
 
 
@@ -162,7 +163,7 @@ def launch(p, selftest=None, vp=(1366, 860)):
             return json.dumps({"ok": invoke(cmd, json.loads(args))}, ensure_ascii=False)
         except Exception as e:
             return json.dumps({"err": str(e)}, ensure_ascii=False)
-    pg.expose_function("__mockInvoke", mi)
+    pg.route("http://ipc.localhost/**", lambda route: route.fulfill(status=200, content_type="application/json", headers={"Access-Control-Allow-Origin": "*"}, body=mi(route.request.url.rsplit("/", 1)[1], route.request.post_data or "{}")))
     pg.add_init_script(INIT)
     pg.on("dialog", lambda d: d.accept())
     pg.on("pageerror", lambda e: ERRS.append(str(e)))
