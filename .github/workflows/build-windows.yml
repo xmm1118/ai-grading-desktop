@@ -1,0 +1,69 @@
+name: 打包 AI阅卷系统（Windows）
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+      - run: npm ci
+      - run: npx tauri build --bundles nsis
+      - name: Smoke test on real Windows
+        continue-on-error: true
+        timeout-minutes: 20
+        run: |
+          npm i --no-save playwright-core@1.49.1
+          node ci/smoke.mjs
+      - name: .doc conversion with LibreOffice
+        continue-on-error: true
+        timeout-minutes: 20
+        shell: pwsh
+        run: |
+          choco install libreoffice-fresh -y --no-progress | Out-Null
+          $env:DOC_SMOKE = "1"
+          node ci/smoke.mjs
+      # 安装包、免安装 exe、冒烟截图推到 dist-windows 分支（留档）；安装包和免安装 exe 同时发到 Releases（文件名用英文，GitHub 会把中文文件名改坏）
+      - name: Collect files
+        shell: bash
+        run: |
+          mkdir out rel
+          cp src-tauri/target/release/bundle/nsis/*.exe out/
+          cp src-tauri/target/release/ai-grading.exe out/
+          cp -r smoke out/smoke 2>/dev/null || true
+          VER=$(node -p "require('./src-tauri/tauri.conf.json').version")
+          echo "VER=$VER" >> $GITHUB_ENV
+          cp src-tauri/target/release/bundle/nsis/*-setup.exe "rel/AI-Grading_${VER}_x64-setup.exe"
+          cp src-tauri/target/release/ai-grading.exe "rel/AI-Grading_${VER}_x64_portable.exe"
+          ls -la out rel
+      - name: Publish exe to dist-windows branch
+        shell: bash
+        run: |
+          cd out
+          git init -q -b dist-windows
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com add -A
+          git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm "build ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" dist-windows
+      - name: Publish GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="v${VER}"
+          printf '%s\n' "AI 阅卷系统桌面版 v${VER}（预览版）。" "" "- AI-Grading_${VER}_x64-setup.exe：安装包" "- AI-Grading_${VER}_x64_portable.exe：免安装版" "" "程序未签名，Windows 提示时点「更多信息」→「仍要运行」。示范考试为合成数据。" "" "构建：${GITHUB_SHA}" > notes.md
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" rel/*.exe --clobber
+            gh release edit "$TAG" --notes-file notes.md
+          else
+            gh release create "$TAG" rel/*.exe --title "AI 阅卷系统桌面版 v${VER}（预览）" --notes-file notes.md --prerelease --target "${GITHUB_SHA}"
+          fi
