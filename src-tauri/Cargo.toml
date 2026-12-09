@@ -1,6 +1,6 @@
 [package]
 name = "ai-grading"
-version = "0.2.0"
+version = "0.2.1"
 description = "AI阅卷系统（桌面预览版）"
 edition = "2021"
 

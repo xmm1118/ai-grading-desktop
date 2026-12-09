@@ -867,7 +867,7 @@
         alter: { on: true }, leg: { on: true, thr: 0.5, box: 5 }, ptmiss: { on: true }, wrongbox: { on: true }, offtopic: { on: true }, draw: { on: true }, spot: { on: true },
         objLow: { on: true }, objMulti: { on: true }, objEmpty: { on: true }, objErase: { on: true, ratio: 0.6 }, zero: { on: true }, blankSheet: { on: true }, appeal: { on: true },
         omr: { floor: 0.18, low: 0.25, med: 2.2, more: 0.6 }, xz: { floorNew: 0.55, floorOld: 0.75, gain: 0.3, band: 0.08 }, high: 50,
-        dup: { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ai: false },
+        dup: { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ink: 0.06, ai: false },
       };
       const RISK_LAB = {
         dual: "两次评分差 ≥ max(下限, 满分×比例)", conf: "AI 把握度低于", rate: "AI 得分率低于（%，防答对判错）", blank: "空白题（框内墨迹占比低于）", out: "越界作答（框外 n 毫米内多出墨迹占比高于）",
@@ -1101,7 +1101,7 @@
           </div>
           <div class="x-row" style="margin-top:10px"><strong>涂卡识别</strong><label>判涂下限 ${nu("omr", "floor", 0.01)}</label><label>其他涂点中位数倍数 ${nu("omr", "med", 0.1)}</label><label>多涂比例 ${nu("omr", "more", 0.05)}</label><label>低把握度 ${nu("omr", "low", 0.05)}</label></div>
           <div class="x-row" style="margin-top:6px"><strong>选做题涂号</strong><label>新答题卡下限 ${nu("xz", "floorNew", 0.05)}</label><label>旧答题卡下限 ${nu("xz", "floorOld", 0.05)}</label><label>比底图高 ${nu("xz", "gain", 0.05)}</label><label>不清范围 ±${nu("xz", "band", 0.01)}</label></div>
-          <div class="x-row" style="margin-top:6px"><strong>题库查重</strong><label>题干相同 ≥ ${nu("dup", "stem", 0.01)}</label><label>选项相同 ≥ ${nu("dup", "opt", 0.01)}</label><label>图片相同：汉明距 ≤ ${nu("dup", "hLo", 1)}</label><label>图片不同：≥ ${nu("dup", "hHi", 1)}</label><span class="x-sub" style="margin:0">中间算「待人工看」</span>
+          <div class="x-row" style="margin-top:6px"><strong>题库查重</strong><label>题干相同 ≥ ${nu("dup", "stem", 0.01)}</label><label>选项相同 ≥ ${nu("dup", "opt", 0.01)}</label><label>图片相同：汉明距 ≤ ${nu("dup", "hLo", 1)}</label><label>图片不同：≥ ${nu("dup", "hHi", 1)}</label><label title="哈希判相同后再比线条：题图和答案图只多几笔时会超过">相同的图线条差 ≤ ${nu("dup", "ink", 0.01)}</label><span class="x-sub" style="margin:0">中间算「待人工看」</span>
             <label class="x-chk"><input type="checkbox" data-rk="dup.ai" ${R.dup.ai ? "checked" : ""} ${AIKEY ? "" : "disabled"} />「待看」的图用 AI 复判${AIKEY ? "（会把两张图发给视觉模型）" : "（没填 API Key，不可用）"}</label></div>
           <div class="x-row" style="margin-top:6px"><label>高风险（公布成绩前要二次确认）的风险分 ≥ ${`<input class="x-in" type="number" step="5" data-rk="high" value="${esc(R.high)}" style="width:80px" />`}</label><button class="x-btn" id="rkReset">恢复默认</button>
           <span class="x-sub" style="margin:0">改了涂卡阈值要回「识别」页重新识别才生效。</span></div></details>`;
@@ -1962,7 +1962,7 @@
       function bigrams(s) { const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); if (s.length === 1) g.add(s); return g; }
       function jaccard(A, B) { if (!A.size || !B.size) return 0; let n = 0; const [x, y] = A.size <= B.size ? [A, B] : [B, A]; x.forEach((k) => { if (y.has(k)) n++; }); return n / (A.size + B.size - n); }
       const dHas = (s) => String(s ?? "").trim() !== "";
-      const DUP_DEF = { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ai: false };
+      const DUP_DEF = { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ink: 0.06, ai: false };
       const DTH = () => ({ ...DUP_DEF, ...((TH() || {}).dup || {}) });
       const DUP_K = { dup: "重复题", maybe: "待人工看", varQ: "同问法变式", sameImg: "同图不同问", optVar: "选项变式" };
       const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", varphi: "φ", omega: "ω", Delta: "Δ", Omega: "Ω", Sigma: "Σ", Phi: "Φ" };
@@ -2000,6 +2000,27 @@
       const pop32 = (x) => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
       const hamm = (a, b) => pop32(a[0] ^ b[0]) + pop32(a[1] ^ b[1]);
       let DCTC = null;
+      /* 「相同」复核（2026-12-09 v0.2.1）：64 位哈希只看大轮廓，题图和答案图（只多几笔）可能只差 3。哈希判相同后，再比 96×96 线条占格图：
+         每边有线条的格，在对方 2 格范围内找不到线条的比例，取两边较大的；超过阈值（默认 6%）降为「待人工看」。
+         同图重扫 / 缩放 / 轻微裁切实测 ≤1.4%，ZT09 题图 vs 答案图 13.5%。 */
+      const OCG = 96, OCR = 2;
+      function ocDil(A) {
+        if (A.ocd) return A.ocd; const s = A.oc, d = new Uint8Array(OCG * OCG);
+        for (let y = 0; y < OCG; y++) for (let x = 0; x < OCG; x++) { if (!s[y * OCG + x]) continue;
+          for (let yy = Math.max(0, y - OCR); yy <= Math.min(OCG - 1, y + OCR); yy++) for (let xx = Math.max(0, x - OCR); xx <= Math.min(OCG - 1, x + OCR); xx++) d[yy * OCG + xx] = 1; }
+        return (A.ocd = d);
+      }
+      function ocDiff(A, B) {
+        if (A === B) return 0; const C = A.ocx || (A.ocx = new WeakMap()), hit = C.get(B); if (hit != null) return hit;
+        const one = (P, Q) => { const a = P.oc, d = ocDil(Q); let n = 0, m = 0; for (let i = 0; i < a.length; i++) if (a[i]) { n++; if (!d[i]) m++; } return n ? m / n : 0; };
+        const v = Math.max(one(A, B), one(B, A)); C.set(B, v); return v;
+      }
+      /* 本机缓存里读出来的指纹没有占格图：要复核时在后台重算这一张（进 IMWAIT，等 fpWaitAll 的地方会一起等） */
+      function imFineReq(src) {
+        const k = imSigOf(src); if (IMWAIT.has(k) || !canvOK()) return;
+        IMWAIT.set(k, imHashSrc(src).catch(() => ({ err: 1 })).then((v) => { const o = IMFP.get(k);
+          if (v && v.oc && o && o.h) { o.oc = v.oc; o.ocn = v.ocn; delete o.ocd; delete o.ocx; } else if (o) o.noOc = 1; IMWAIT.delete(k); return v; }));
+      }
       /* 灰度数组 → 指纹（纯计算，测试可直接调）：g 为 0–255 灰度，w×h。
          步骤：Otsu 二值化取线条点 → 投影法估倾角（±3°，步长 0.25°，扫描歪了先扶正）→ 去掉 0.2% 离群点后取外框（去白边、去纸面噪点）
          → 32×32 线条密度（开方、一遍 [1 2 1] 平滑）→ DCT 取 8×8 低频 → 阈值 = 中位数 + 0.2×标准差（「死区」，对称 / 稀疏线条图的近 0 系数不随噪声乱跳）→ 64 位 */
@@ -2045,22 +2066,46 @@
         const bx0 = pct(PX, 0.002), bx1 = pct(PX, 0.998), by0 = pct(PY, 0.002), by1 = pct(PY, 0.998);
         return { h: hh, ar: (x1 - x0) / (y1 - y0), bb: [bx0 / w, by0 / h, Math.min(1, (bx1 + 1) / w), Math.min(1, (by1 + 1) / h)], sk: ang };
       }
+      /* 复核用占格图（纯计算）：长边 1024 的灰度图，比纸色（中位数）暗 45 以上算墨（浅灰细线也保留，Otsu 在 512 上会丢），
+         按哈希那一步估的倾角扶正、去 0.2% 离群点取外框，分 96×96 格，一格里墨点数 ≥ 0.3×格宽才算有线条（零星噪点不算） */
+      function imOccGray(g, w, h, ang) {
+        const hist = new Uint32Array(256); for (let i = 0; i < g.length; i++) hist[g[i]]++;
+        let c = 0, paper = 255; for (let i = 0; i < 256; i++) { c += hist[i]; if (c >= g.length / 2) { paper = i; break; } }
+        const T = paper - 45; if (T <= 0) return null;
+        let n = 0; for (let i = 0; i < g.length; i++) if (g[i] < T) n++; if (n < 30) return null;
+        const step = n > 400000 ? Math.ceil(n / 400000) : 1, m = Math.ceil(n / step), RX = new Float32Array(m), RY = new Float32Array(m);
+        const r = ((ang || 0) * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r), cx = w / 2, cy = h / 2; let k = 0, q = 0;
+        for (let y = 0; y < h; y++) for (let x = 0, o = y * w; x < w; x++) if (g[o + x] < T && q++ % step === 0 && k < m) { const dx = x - cx, dy = y - cy; RX[k] = dx * co - dy * si; RY[k] = dx * si + dy * co; k++; }
+        const pct = (A, p) => { const S2 = A.slice(0, k).sort(); return S2[Math.min(k - 1, Math.max(0, Math.round((k - 1) * p)))]; };
+        const x0 = pct(RX, 0.002), x1 = pct(RX, 0.998), y0 = pct(RY, 0.002), y1 = pct(RY, 0.998); if (x1 - x0 < 3 || y1 - y0 < 3) return null;
+        const cnt = new Uint32Array(OCG * OCG);
+        for (let i = 0; i < k; i++) { const X = RX[i], Y = RY[i]; if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; cnt[Math.min(OCG - 1, (((Y - y0) / (y1 - y0)) * OCG) | 0) * OCG + Math.min(OCG - 1, (((X - x0) / (x1 - x0)) * OCG) | 0)]++; }
+        const mn = Math.max(1, (0.3 * Math.max(x1 - x0, y1 - y0)) / OCG / step), oc = new Uint8Array(OCG * OCG); let ocn = 0;
+        for (let i = 0; i < oc.length; i++) if (cnt[i] >= mn) { oc[i] = 1; ocn++; }
+        return ocn ? { oc, ocn } : null;
+      }
+      const imGray = (im, w, h) => {
+        const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext && c.getContext("2d", { willReadFrequently: true }); if (!x || !x.getImageData) return null;
+        let srcEl = im, sw = im.naturalWidth, sh = im.naturalHeight;
+        while (sw / 2 > w && sh / 2 > h) { const t = document.createElement("canvas"); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2); const y = t.getContext("2d"); y.fillStyle = "#fff"; y.fillRect(0, 0, t.width, t.height); y.imageSmoothingQuality = "high"; y.drawImage(srcEl, 0, 0, t.width, t.height); srcEl = t; sw = t.width; sh = t.height; }
+        x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(srcEl, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
+        for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+        return g;
+      };
       function imLoad(src) {
         return new Promise((res) => { let done = false; const im = new Image(); const fin = (v) => { if (!done) { done = true; clearTimeout(tm); res(v); } };
           const tm = setTimeout(() => fin(null), 20000); im.onload = () => fin(im); im.onerror = () => fin(null); im.src = src; });
       }
       async function imHashSrc(src) {
         const im = await imLoad(src); if (!im || !im.naturalWidth) return { err: 1 };
-        // 统一到长边 512 像素再算（小图放大、大图缩小），不同分辨率的同一张图走同一套尺度
-        const W0 = im.naturalWidth, H0 = im.naturalHeight, sc = Math.min(4, 512 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * sc)), h = Math.max(8, Math.round(H0 * sc));
-        const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext && c.getContext("2d", { willReadFrequently: true }); if (!x || !x.getImageData) return { err: 1 };
-        // 大幅缩小时逐级减半（浏览器一步缩小会丢掉细线）
-        let srcEl = im, sw = W0, sh = H0;
-        while (sw / 2 > w && sh / 2 > h) { const t = document.createElement("canvas"); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2); const y = t.getContext("2d"); y.fillStyle = "#fff"; y.fillRect(0, 0, t.width, t.height); y.imageSmoothingQuality = "high"; y.drawImage(srcEl, 0, 0, t.width, t.height); srcEl = t; sw = t.width; sh = t.height; }
-        x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(srcEl, 0, 0, w, h);
-        const d = x.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
-        for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
-        return imHashGray(g, w, h);
+        // 统一到长边 512 像素再算（小图放大、大图缩小），不同分辨率的同一张图走同一套尺度；大幅缩小时逐级减半（浏览器一步缩小会丢掉细线）
+        const W0 = im.naturalWidth, H0 = im.naturalHeight, sz = (L) => { const sc = Math.min(4, L / Math.max(W0, H0)); return [Math.max(8, Math.round(W0 * sc)), Math.max(8, Math.round(H0 * sc))]; };
+        const [w, h] = sz(512), g = imGray(im, w, h); if (!g) return { err: 1 };
+        const v = imHashGray(g, w, h); if (!v.h) return v;
+        // 复核用占格图：另画一张长边 1024 的
+        try { const [w2, h2] = sz(1024), g2 = imGray(im, w2, h2), o = g2 && imOccGray(g2, w2, h2, v.sk); if (o) { v.oc = o.oc; v.ocn = o.ocn; } else v.noOc = 1; } catch (e) { v.noOc = 1; }
+        return v;
       }
       /* 取一张图的指纹：有缓存直接给；没有就排队算（返回 null），算完回调 */
       let CANV = null;
@@ -2123,11 +2168,18 @@
           let st = A.err || B.err ? "maybe" : m.d <= T.hLo ? "same" : m.d >= T.hHi ? "diff" : "maybe";
           // 宽高比差很多（如旋转 90°）不算相同
           if (st === "same" && A.ar && B.ar && Math.max(A.ar / B.ar, B.ar / A.ar) > 1.8) st = "maybe";
+          // 复核：线条占格图差异（题图 vs 答案图只多几笔时哈希很近）
+          let ink = null, chkWait = false;
+          if (st === "same" && !ov && !(A.blank && B.blank)) {
+            if (A.oc && B.oc) { ink = ocDiff(A, B); if (ink > T.ink) st = "maybe"; }
+            else if ((!A.oc && !A.noOc) || (!B.oc && !B.noOc)) { if (!A.oc && !A.noOc) imFineReq(fa.srcs[m.a]); if (!B.oc && !B.noOc) imFineReq(fb.srcs[m.b]); if (IMWAIT.size) { st = "maybe"; chkWait = true; } }
+            else st = "maybe"; // 读不出图，复核做不了：交给人看
+          }
           if (ov) st = ov;
-          return { ...m, st, ai: !!ov };
+          return { ...m, st, ai: !!ov, ink, chkWait };
         });
         const st = pairs.some((p) => p.st === "diff") ? "diff" : pairs.every((p) => p.st === "same") ? "same" : "maybe";
-        return { st, pairs };
+        return { st, pairs, wait: pairs.some((p) => p.chkWait) };
       }
       function ansCmp(qa, qb, fa, fb) {
         if (qa.ans === qb.ans) return String(qa.ans || "").trim() ? "same" : "";
@@ -2225,7 +2277,7 @@
         const fa = fpOf(qa), fb = fpOf(qb), T = DTH(), canAI = !!(T.ai && AIKEY);
         const imA = fa.srcs.map((s, i) => `<figure><img src="${esc(s)}" alt="${esc(labA)}图${i + 1}" /><figcaption>图${i + 1}</figcaption></figure>`).join("");
         const imB = fb.srcs.map((s, i) => `<figure><img src="${esc(s)}" alt="${esc(labB)}图${i + 1}" /><figcaption>图${i + 1}</figcaption></figure>`).join("");
-        const ims = r.pairs.map((p, i) => `<div class="x-dupc-pr">${dTag(p.st, `汉明距 ${p.d >= 99 ? "–" : p.d}${p.ai ? "，AI 复判" : ""}`)} <span class="x-sub" style="margin:0">${esc(labA)} 图${p.a + 1} ↔ ${esc(labB)} 图${p.b + 1}</span>
+        const ims = r.pairs.map((p, i) => `<div class="x-dupc-pr">${dTag(p.st, `汉明距 ${p.d >= 99 ? "–" : p.d}${p.ink != null ? `，线条差 ${(p.ink * 100).toFixed(1)}%${p.ink > T.ink && !p.ai ? "（超过 " + Math.round(T.ink * 100) + "%，可能是题图和答案图）" : ""}` : ""}${p.chkWait ? "，复核计算中" : ""}${p.ai ? "，AI 复判" : ""}`)} <span class="x-sub" style="margin:0">${esc(labA)} 图${p.a + 1} ↔ ${esc(labB)} 图${p.b + 1}</span>
             ${p.st === "same" ? `<canvas class="x-dupov" data-ova="${esc(fa.srcs[p.a])}" data-ovb="${esc(fb.srcs[p.b])}" width="320" height="200" aria-label="叠放：黑色是${esc(labA)}，红色是${esc(labB)}"></canvas><small class="x-sub">叠放：黑 = ${esc(labA)}，红 = ${esc(labB)}，重合处为深色</small>` : ""}
             ${p.st === "maybe" && canAI ? `<button type="button" class="x-btn" data-dupai="${k}|${i}">AI 复判这对图</button>` : ""}</div>`).join("");
         const imgLine = r.img === "none" ? dTag("none") : r.pairs.length ? dTag(r.img) : dTag(r.img, r.wait ? "图片指纹计算中" : "图数不同 " + fa.srcs.length + " / " + fb.srcs.length);
@@ -2268,6 +2320,7 @@
           let m = m1; if (m2 && (!m1 || DUP_RANK[m2.r.kind] < DUP_RANK[m1.r.kind])) m = { ...m2, batch: its.find((x) => x.q === m2.q).id };
           if (m) D.push({ id: it.id, m, act: m.r.kind === "dup" ? "skip" : "add" });
         });
+        const w2 = fpWaitAll(); if (w2 && !rqPass._re) { rqPass._re = 1; return w2.then(() => rqPass(ids)).finally(() => { rqPass._re = 0; }); }
         if (!D.length) return rqCommit(its, {});
         RQDUP = { ids: its.map((x) => x.id), D }; rqDupDlg();
       }
@@ -2277,7 +2330,7 @@
         const R = RQDUP, cut = (q) => tex(mdCut(mdStrip(q.stem), 90)) || `<span class="x-sub">（无题干文字${imgsOf(q).length ? "，" + imgsOf(q).length + " 张图" : ""}）</span>`;
         const nk = (k) => R.D.filter((x) => x.m.r.kind === k).length, sum = Object.keys(DUP_K).filter(nk).map((k) => `${DUP_K[k]} ${nk(k)}`).join("、");
         d.innerHTML = `<button type="button" class="x-btn x-dlg-x" data-dlgx>取消</button><h3 id="rqDlgH">查重：${R.D.length} 道题和已有题有关（${sum}）</h3>
-          <p class="x-sub" style="margin:0 0 10px">比题干（≥${Math.round(DTH().stem * 100)}% 算相同）、选项（与顺序无关）和每张图（汉明距 ≤${DTH().hLo} 相同、≥${DTH().hHi} 不同、中间待看），既比题库也比这一批里前面的题。跳过：不新建，同批试卷改用已有题；仍入库：作为新题；覆盖：用新内容替换已有题（编号不变）；归入变式组：作为新题，和对方标成同一变式组（组卷「换一题」优先在组里换）。其余 ${R.ids.length - R.D.length} 题直接入库。</p>
+          <p class="x-sub" style="margin:0 0 10px">比题干（≥${Math.round(DTH().stem * 100)}% 算相同）、选项（与顺序无关）和每张图（汉明距 ≤${DTH().hLo} 且线条差 ≤${Math.round(DTH().ink * 100)}% 相同、≥${DTH().hHi} 不同、其余待看），既比题库也比这一批里前面的题。跳过：不新建，同批试卷改用已有题；仍入库：作为新题；覆盖：用新内容替换已有题（编号不变）；归入变式组：作为新题，和对方标成同一变式组（组卷「换一题」优先在组里换）。其余 ${R.ids.length - R.D.length} 题直接入库。</p>
           <div class="x-row" style="margin-bottom:8px"><span class="x-sub" style="margin:0">全部设为</span>${Object.entries(RQA).map(([k, l]) => `<button type="button" class="x-btn" data-dupall="${k}">${l}</button>`).join("")}</div>
           <div class="x-tw" style="max-height:56vh;overflow:auto"><table class="x-t x-dup"><thead><tr><th>待入库</th><th>相关的题</th><th>判定</th><th>处理</th></tr></thead><tbody>
           ${R.D.map((x, k) => { const it = rqIt(x.id), r = x.m.r, src = x.m.batch ? "同一批" : "题库";
@@ -2326,7 +2379,8 @@
         if (!re) { DSCAN = { open: {}, keep: {} }; d.innerHTML = `<h3 id="dupDlgH">全库查重</h3><p id="dupProg">正在计算图片指纹…</p>`; if (!d.open) d.showModal();
           S.bank.forEach((q) => q && fpOf(q)); const tot = IMWAIT.size; let iv = 0;
           if (tot) { iv = setInterval(() => { const p = $("#dupProg"); if (p) p.textContent = `正在计算图片指纹 ${tot - IMWAIT.size} / ${tot}（只算一次，之后存在本机）`; }, 300); await fpWaitAll(); S.bank.forEach((q) => q && fpOf(q)); clearInterval(iv); } }
-        const R = dupScan(), L = (q) => `<small class="x-sub">${esc(q.type)} · ${esc(q.score)} 分${q.chapter ? " · " + esc(q.chapter) : ""}${q.kp ? " · " + esc(q.kp) : ""}${pRefN(q.id) ? ` · 在 ${pRefN(q.id)} 份试卷里` : ""}</small><br>${tex(mdCut(mdStrip(q.stem), 100)) || `<span class="x-sub">（无题干文字，${imgsOf(q).length} 张图）</span>`}`;
+        let R = dupScan(); { const w2 = fpWaitAll(); if (w2) { await w2; R = dupScan(); } }
+        const L = (q) => `<small class="x-sub">${esc(q.type)} · ${esc(q.score)} 分${q.chapter ? " · " + esc(q.chapter) : ""}${q.kp ? " · " + esc(q.kp) : ""}${pRefN(q.id) ? ` · 在 ${pRefN(q.id)} 份试卷里` : ""}</small><br>${tex(mdCut(mdStrip(q.stem), 100)) || `<span class="x-sub">（无题干文字，${imgsOf(q).length} 张图）</span>`}`;
         DSCAN.R = R;
         const grp = R.groups.map((G, gi) => { const kp = DSCAN.keep[gi] || G.slice().sort((a, b) => pRefN(b.id) - pRefN(a.id))[0].id; DSCAN.keep[gi] = kp; const kq = G.find((q) => q.id === kp) || G[0];
           return `<div class="x-panel x-dupg"><div class="x-row"><span class="x-dupk x-dupk-dup">重复题</span><strong>${G.length} 道</strong><span class="x-sub" style="margin:0">选一道保留，其余合并进它（试卷里的引用改到保留的题）</span></div>
@@ -2339,7 +2393,7 @@
             ${DSCAN.open[key + i] ? dupCmpHTML(p.a, p.b, p.r, "左", "右", key + "-" + i) : ""}</div>`).join("");
         const T = DTH();
         d.innerHTML = `<button type="button" class="x-btn x-dlg-x" data-dlgx>关闭</button><h3 id="dupDlgH">全库查重：${R.n} 道题</h3>
-          <p class="x-sub" style="margin:0 0 8px">用时 ${R.ms} 毫秒（候选 ${R.nCand} 对，图片 ${R.nImg} 张）。阈值：题干 ≥${Math.round(T.stem * 100)}% 相同；图片汉明距 ≤${T.hLo} 相同、≥${T.hHi} 不同、中间待人工看（在「考试设置 → 风险规则与阈值 → 题库查重」里改）。镜像、旋转 90° 的图算不同的图。${R.waiting ? `<br><span class="x-low">${R.waiting} 道题的图片没算出指纹（图片坏了或读不出），这些题只按文字比。</span>` : ""}</p>
+          <p class="x-sub" style="margin:0 0 8px">用时 ${R.ms} 毫秒（候选 ${R.nCand} 对，图片 ${R.nImg} 张）。阈值：题干 ≥${Math.round(T.stem * 100)}% 相同；图片汉明距 ≤${T.hLo} 且线条差 ≤${Math.round(T.ink * 100)}% 相同、≥${T.hHi} 不同、其余待人工看（在「考试设置 → 风险规则与阈值 → 题库查重」里改）。镜像、旋转 90° 的图算不同的图。${R.waiting ? `<br><span class="x-low">${R.waiting} 道题的图片没算出指纹（图片坏了或读不出），这些题只按文字比。</span>` : ""}</p>
           <div style="max-height:64vh;overflow:auto">
           <h4 class="x-h4">重复题（${R.groups.length} 组）</h4>${grp || `<p class="x-sub">没有重复题。</p>`}
           <h4 class="x-h4">待人工看（${R.maybe.length} 对）</h4>${pr(R.maybe, "m", "maybe") || `<p class="x-sub">没有。</p>`}
