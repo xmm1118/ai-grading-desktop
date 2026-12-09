@@ -750,6 +750,115 @@
     }
     return tplPack(C.wrap(), C.T, true);
   }
+  /* 安工大 A3：PDF（v0.2.2）——按 make_paper.py 的 HTML 版式在页面里排好（分页由浏览器量高度决定，大题标题和第一题不拆开），
+     每页用 html2canvas 按 200 dpi 出图放进 jsPDF（A3 297×420）。外框、页眉、页脚位置与 Word 版相同（mm）。 */
+  const TPL_CSS = `.tp{width:297mm;height:420mm;position:relative;text-spacing-trim:space-all;font-kerning:none;background:#fff;color:#000;font-family:"SimSun","宋体","Noto Serif CJK SC","Noto Serif SC",serif;font-size:12pt;box-sizing:border-box;overflow:hidden}
+.tp *{box-sizing:border-box}.tp .fr{position:absolute;border:1px solid #000}.tp .hd,.tp .bd{position:absolute;overflow:hidden}
+.tp .l{white-space:nowrap;overflow:hidden;text-align:center}.tp .who{white-space:nowrap;padding-left:2em;height:15.6pt;line-height:15.6pt}
+.tp .pt{height:46.8pt;line-height:46.8pt;margin-top:1pt;text-align:center;font-size:14pt;font-weight:bold;white-space:pre}
+.tp .et{line-height:31.2pt;text-align:center;font-size:22pt;font-family:"STZhongsong","华文中宋","Noto Serif CJK SC",serif;white-space:nowrap}.tp u{text-decoration:underline}
+.tp table{font-family:inherit!important;font-weight:normal!important;font-variant-numeric:normal!important;border-collapse:collapse!important;width:auto!important;max-width:none!important;margin:0!important;table-layout:auto!important;background:none!important}.tp table.c{margin:0 auto!important}.tp table.w{width:100%!important}
+.tp td{border:1px solid #000!important;height:24.75pt!important;text-align:center!important;vertical-align:middle!important;font-size:10.5pt!important;padding:0!important;background:none!important;line-height:24.75pt!important;color:#000!important}
+.tp .ss td{width:42pt!important;font-size:14pt!important}.tp div{font-size:inherit}.tp .h{line-height:15.6pt;font-weight:bold}.tp .q{line-height:31.2pt;white-space:pre-wrap}
+.tp .q1{line-height:15.6pt;font-size:10.5pt;padding-left:2em;margin-bottom:4pt;white-space:pre-wrap}.tp .im{padding:3pt 0 3pt 24pt}.tp .im img{display:block}
+.tp .ft{position:absolute;left:0;right:0;text-align:center;font-size:9pt}`;
+  function tplPageShell(T, answer, idx) {
+    const G = answer ? TPL_G.answer : TPL_G.paper, [fx, fy, fw, fh] = G.frame, e = (s) => xe(s);
+    const sl = (mid) => SEAL(mid).map(([t, sz]) => `<span style="font-size:${sz / 2}pt">${e(t)}</span>`).join("");
+    let hd;
+    if (answer) {
+      const course = /^《/.test(T.course) ? T.course : `《${T.course}》`, zs = "font-family:'STZhongsong','华文中宋','Noto Serif CJK SC',serif;font-size:22pt;";
+      hd = `<div class="l" style="height:15.6pt;line-height:15.6pt">${sl("装订线")}</div><div style="height:31.2pt"></div>
+        <div class="l" style="${zs}height:46.8pt;line-height:46.8pt"><u>${e(T.year)}</u>学年第<u>${e(T.term)}</u>学期期末考试<u>${e(course)}</u>试卷<u> ${e(T.juan)}卷 </u></div>
+        <div class="l" style="${zs}font-weight:bold;height:46.8pt;line-height:46.8pt">标准答案和评分标准</div><div class="l" style="${zs}font-weight:bold;height:37pt;line-height:37pt">${"﹉".repeat(30)}</div>`;
+    } else {
+      const ul = (t, n) => t ? `<u>${"\u3000".repeat(Math.max(1, Math.floor((Math.round(n / 2) - t.length) / 2)))}${e(t)}${"\u3000".repeat(Math.max(1, Math.ceil((Math.round(n / 2) - t.length) / 2)))}</u>` : "_".repeat(n);
+      hd = `<div class="l" style="height:31.2pt;line-height:31.2pt">${sl("装订线")}</div><div style="height:34.8pt"></div>
+        <div class="who">课程${ul(T.course, 24)}班级${ul("", 24)}姓名${ul("", 26)}学号${ul("", 24)}</div><div style="height:26.8pt"></div>
+        <div class="l" style="height:31.2pt;line-height:31.2pt">${sl("密封线")}</div>
+        <div class="pt">${e(T.school.split("").join("    "))}    试    题    纸（${CN(idx + 1)}）</div>`;
+    }
+    return `<div class="tp"><div class="fr" style="left:${fx}mm;top:${fy}mm;width:${fw}mm;height:${fh}mm"></div>
+      <div class="hd" style="left:${G.left}mm;right:${G.right}mm;top:${G.header}mm;height:${G.top - G.header}mm">${hd}</div>
+      <div class="bd" style="left:${G.left}mm;right:${G.right}mm;top:${G.top}mm;height:${420 - G.top - G.bottom}mm"></div>
+      <div class="ft" style="bottom:${G.footer - 3}mm"><u>${e(T.juan)}${answer ? "卷" : ""}</u>${answer ? "答案  第" : "  第"}<span data-pn></span>页/共<span data-pt></span>页</div></div>`;
+  }
+  // 版块（同一块不拆页）：[html, ...]；返回 HTML 字符串数组
+  async function tplBlocks(P, answer) {
+    const M = tplModel(P), T = M.T, e = (s) => xe(s), out = [];
+    const gridH = (nos, ans) => `<table class="c"><tr><td style="width:45pt"><b>题号</b></td>${nos.map((n) => `<td style="width:38.5pt">${n}</td>`).join("")}</tr><tr><td><b>答案</b></td>${nos.map((_, i) => `<td>${ans ? e(ans[i]) : ""}</td>`).join("")}</tr></table>`;
+    const img = (m) => { const src = m && (m.src || m); return src && /^data:image\//.test(src) ? `<div class="im"><img src="${src}" style="width:${Math.min(+m.wmm > 0 ? +m.wmm : 60, 240)}mm"></div>` : ""; };
+    let first = "";
+    if (!answer) {
+      const n = M.secs.length;
+      first = `<table class="w"><tr><td>题号</td>${M.secs.map((_, i) => `<td>${CN(i + 1)}</td>`).join("")}<td>总 分</td></tr><tr><td>得分</td>${"<td></td>".repeat(n + 1)}</tr></table><div style="height:4pt"></div>
+        <div class="et"><u>${e(T.year)}</u>学年第<u>${e(T.term)}</u>学期期末考试<u>${e(T.course)}</u>试卷<u>${e(T.juan)}卷</u></div>`;
+      const info = [T.form && `考试形式：${T.form}`, T.hours && `考试时长：${T.hours}`, T.cls && `适用专业班级：${T.cls}`].filter(Boolean).join("    ");
+      if (info) first += `<div style="text-align:center;font-size:10.5pt;line-height:20pt">${e(info)}</div>`;
+    }
+    for (const s of M.secs) {
+      const obj = s.items.every(({ q }) => isObj(q.type));
+      let head = first + (answer ? "" : `<div style="height:15.6pt"></div><table class="ss"><tr><td>得分</td><td></td></tr></table>`) + `<div class="h" style="${answer ? "line-height:31.2pt" : ""}">${e(s.title)}（共 ${s.n} 题，共 ${fmt(s.sum)} 分）</div>`;
+      first = "";
+      if (obj) {
+        const nos = s.items.map((x) => x.no);
+        if (answer) { for (let i = 0; i < nos.length; i += 18) head += gridH(nos.slice(i, i + 18), s.items.slice(i, i + 18).map((x) => tfConv(plainStem(x.q.ans || "")))) + `<div style="height:15.6pt"></div>`; out.push(head); continue; }
+        head += gridH(nos) + `<div style="height:15.6pt"></div>`;
+      }
+      s.items.forEach(({ no, q, score, subs }, k) => {
+        let h = k === 0 ? head : "";
+        if (answer) {
+          h += `<div class="q">${no}、${e(plainStem(q.ans || ""))}（${fmt(score)}分）</div>` + (Array.isArray(q.ansImgs) ? q.ansImgs.map(img).join("") : "");
+          const rb = q.rubric || q.expl; if (rb) h += ("评分细则：\n" + plainStem(rb)).split(/\n/).map((ln) => `<div class="q1">${e(ln)}</div>`).join("");
+          h += subs.map((z, zi) => `<div class="q1">${e(`${subLabel(z, zi)} ${plainStem(z.ans || "")}（${fmt(+z.score || 0)}分）${z.rubric ? "  评分细则：" + plainStem(z.rubric) : ""}`)}</div>`).join("");
+        } else {
+          h += `<div class="q">${no}、${e(plainStem(q.stem))}${score ? `（${fmt(score)}分）` : ""}</div>`;
+          if (hasOpts(q.type) && (q.opts || []).length) h += `<div class="q">${e((q.opts || []).map((o, i) => `${LT(i)}、${plainStem(o)}`).join("    "))}</div>`;
+          h += (Array.isArray(q.imgs) ? q.imgs.map(img).join("") : "");
+          h += subs.map((z, zi) => `<div class="q" style="padding-left:2em">${e(`${subLabel(z, zi)} ${plainStem(z.stem)}${+z.score ? `（${fmt(+z.score)}分）` : ""}`)}</div>`).join("");
+          if (!(isObj(q.type) || q.type === "填空")) h += `<div class="sp" style="height:${Math.min(200, +q.spaceMm > 0 ? +q.spaceMm : 60)}mm"></div>`;
+        }
+        out.push(h);
+      });
+    }
+    if (first) out.push(first);
+    return out;
+  }
+  // 排版：返回挂在隐藏容器里的 .tp 页面数组（调用方负责移除容器）
+  async function tplLayout(P, answer) {
+    const T = tplOf(P), host = document.createElement("div");
+    host.style.cssText = "position:fixed;left:-20000px;top:0;z-index:-1"; host.innerHTML = `<style>${TPL_CSS}</style>`; document.body.appendChild(host);
+    const pages = [], add = () => { host.insertAdjacentHTML("beforeend", tplPageShell(T, answer, pages.length)); const pg = host.lastElementChild; pages.push(pg); return pg.querySelector(".bd"); };
+    let bd = add();
+    for (const html of await tplBlocks(P, answer)) {
+      const w = document.createElement("div"); w.innerHTML = html; bd.appendChild(w);
+      await Promise.all([...w.querySelectorAll("img")].map((i) => i.decode().catch(() => {})));
+      // 题后留白（答题空白）与 Word 段后间距一样：到页底可以被截短，不单独为它换页
+      const fit = () => bd.scrollHeight <= bd.clientHeight + 1, sp = w.lastElementChild && w.lastElementChild.classList.contains("sp") ? w.lastElementChild : null;
+      if (!fit() && sp) { const h0 = sp.offsetHeight; sp.style.height = "0px"; if (fit()) sp.style.height = Math.max(0, Math.min(h0, bd.clientHeight - (w.offsetTop + w.offsetHeight))) + "px"; else sp.style.height = h0 + "px"; }
+      if (!fit() && bd.children.length > 1) { w.remove(); bd = add(); bd.appendChild(w); }
+    }
+    pages.forEach((pg, i) => { pg.querySelector("[data-pn]").textContent = i + 1; pg.querySelector("[data-pt]").textContent = pages.length; });
+    return { host, pages };
+  }
+  async function tplPdfBlob(P, answer) {
+    const J = window.jspdf && window.jspdf.jsPDF; if (!J || !window.html2canvas) throw new Error("PDF 组件没加载");
+    const { host, pages } = await tplLayout(P, answer);
+    try {
+      if (document.fonts && document.fonts.ready) await document.fonts.ready;
+      const doc = new J({ unit: "mm", format: [297, 420], orientation: "portrait", compress: true }), sc = 200 / 96;
+      for (let i = 0; i < pages.length; i++) {
+        const c = await window.html2canvas(pages[i], { scale: sc, backgroundColor: "#fff", logging: false });
+        if (i) doc.addPage([297, 420], "portrait");
+        doc.addImage(c.toDataURL("image/jpeg", 0.92), "JPEG", 0, 0, 297, 420, undefined, "FAST");
+      }
+      return doc.output("blob");
+    } finally { host.remove(); }
+  }
+  window.__deskTplPdf = async function (P, base) {
+    for (const [ans, nm] of [[false, "试卷"], [true, "标准答案"]]) await saveDownload(URL.createObjectURL(await tplPdfBlob(P, ans)), `${base}_${nm}.pdf`);
+  };
+  window.__deskTplLayout = tplLayout;
   window.__deskTplPaperDoc = tplPaperDoc;
   window.__deskTplAnswerDoc = tplAnswerDoc;
   window.__deskTplXml = { tplHdrXml, tplFtrXml };
