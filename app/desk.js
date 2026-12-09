@@ -800,7 +800,8 @@
     let r;
     try { r = await inv("update_check"); } catch (e) {
       say("检查更新失败", String(e));
-      if (manual) openDlg(`<h3>检查更新</h3><p>这次没连上更新服务器：${h(String(e))}。</p><p class="x-sub">更新清单放在 GitHub（xmm1118/ai-grading-desktop）。网络不通时可以稍后再试，或到 Releases 页面手动下载新版。</p><div class="x-row"><button class="x-btn x-btn--p" type="button" data-x>知道了</button></div>`).querySelector("[data-x]").onclick = closeDlg;
+      if (manual) openDlg(`<h3>检查更新</h3><p>这次没连上更新服务器：${h(String(e))}。</p><p class="x-sub">更新清单放在 GitHub（xmm1118/ai-grading-desktop）。网络不通时可以稍后再试，或到 Releases 页面手动下载新版。</p><div class="x-row"><button class="x-btn x-btn--p" type="button" data-x>知道了</button><button class="x-btn" type="button" data-rel>手动下载（打开 Releases 页）</button></div>`);
+      if (manual) { const d = DLG; d.querySelector("[data-x]").onclick = closeDlg; d.querySelector("[data-rel]").onclick = () => updRelease(""); }
       return null;
     }
     UPD.info = r; say("检查更新", { cur: r.current, latest: r.latest, newer: r.newer, portable: r.portable, src: r.source });
@@ -812,6 +813,8 @@
     if (!manual && (DLG.open || G)) { deskToast(`有新版本 v${r.latest}`, ["查看", () => updDlg()]); return r; }
     updDlg(); return r;
   }
+  // 「手动下载」：程序用默认浏览器打开 Releases 页（地址由 Rust 按版本号拼）
+  function updRelease(ver) { inv("update_open_release", { ver: ver || null }).catch((e) => alert("打不开网页：" + e + "\n请手动访问 https://github.com/xmm1118/ai-grading-desktop/releases")); }
   function updDlg() {
     const r = UPD.info; if (!r) return;
     const mb = r.size ? `，约 ${(r.size / 1048576).toFixed(1)} MB` : "";
@@ -819,18 +822,20 @@
       <div class="dk-notes">${mdLite(r.notes || "（没有更新说明）")}</div>
       <p class="x-sub">${r.portable ? "免安装版：新版 exe 会下载到当前 exe 所在的文件夹（放不进去时放到临时文件夹），下完打开文件夹；关掉本程序后改用新文件，数据目录和考试都不变。" : "下载完先核对文件（SHA-256），再打开安装程序；本程序会先把改动存盘再退出。装好后从开始菜单或桌面打开，数据目录和考试都不变。"}</p>
       <div id="dkUpd" class="dk-upd" role="status" aria-live="polite"></div>
-      <div class="x-row"><button class="x-btn x-btn--p" type="button" data-u="go">${r.portable ? "下载新版" : "下载并安装"}</button><button class="x-btn" type="button" data-u="later">以后再说</button><button class="x-btn" type="button" data-u="skip">跳过这个版本</button></div>`, true);
+      <div class="x-row"><button class="x-btn x-btn--p" type="button" data-u="go">${r.portable ? "下载新版" : "下载并安装"}</button><button class="x-btn" type="button" data-u="later">以后再说</button><button class="x-btn" type="button" data-u="skip">跳过这个版本</button><a href="#" class="x-sub" data-u="rel" style="align-self:center;margin-left:8px">手动下载</a></div>
+      <p class="x-sub" style="margin-top:6px">下载依次尝试 GitHub、jsDelivr、ghfast.top 镜像（每个来源连不上或卡住会自动换下一个）；不管从哪儿下，都要通过 SHA-256 校验才会打开。都不行时点「手动下载」到 Releases 页下载。</p>`, true);
     d.onclick = async (e) => {
       const b = e.target.closest("[data-u]"); if (!b) return;
+      if (b.dataset.u === "rel") { e.preventDefault(); updRelease(r.latest); return; }
       if (b.dataset.u === "later") { if (!UPD.busy) closeDlg(); return; }
       if (b.dataset.u === "skip") { if (UPD.busy) return; D.cfg.updSkip = r.latest; await inv("cfg_save", { cfg: D.cfg }).catch(() => {}); closeDlg(); deskToast(`已跳过 v${r.latest}，可以在「更多 → 检查更新」里再装。`); return; }
       if (b.dataset.u === "go" && !UPD.busy) updGo(d, r);
     };
   }
   async function updGo(d, r, silent) {
-    UPD.busy = true; const bar = d ? d.querySelector("#dkUpd") : null; d && d.querySelectorAll("[data-u]").forEach((x) => (x.disabled = x.dataset.u !== "later"));
+    UPD.busy = true; const bar = d ? d.querySelector("#dkUpd") : null; d && d.querySelectorAll("button[data-u]").forEach((x) => (x.disabled = x.dataset.u !== "later"));
     const paint = (p) => { if (!bar) return; const pct = p.total ? Math.floor((p.got * 100) / p.total) : 0;
-      bar.innerHTML = p.phase === "verifying" ? "下载完成，正在核对文件…" : p.phase === "error" ? `<span class="x-low">${h(p.err)}</span>` : `<progress max="100" value="${pct}"></progress> ${p.total ? pct + "%" : ""} ${(p.got / 1048576).toFixed(1)} MB`; };
+      bar.innerHTML = p.phase === "verifying" ? "下载完成，正在核对文件…" : p.phase === "error" ? `<span class="x-low">${h(p.err)}</span> <a href="#" data-u="rel">手动下载</a>` : `<progress max="100" value="${pct}"></progress> ${p.total ? pct + "%" : ""} ${(p.got / 1048576).toFixed(1)} MB${p.src ? `（来源：${h(p.src)}）` : ""}`; };
     const tm = setInterval(async () => { try { paint(await inv("update_progress")); } catch (e) {} }, 300);
     try {
       const path = await inv("update_download"); clearInterval(tm); say("更新已下载", path);
@@ -840,8 +845,8 @@
       await sleep(600); await window.__deskBeforeExit(); return path;
     } catch (e) {
       clearInterval(tm); UPD.busy = false; say("更新失败", String(e));
-      if (bar) bar.innerHTML = `<span class="x-low">更新没完成：${h(String(e))}</span>`;
-      d && d.querySelectorAll("[data-u]").forEach((x) => (x.disabled = false)); return null;
+      if (bar) bar.innerHTML = `<span class="x-low">更新没完成：${h(String(e))}</span> <a href="#" data-u="rel">手动下载</a>`;
+      d && d.querySelectorAll("button[data-u]").forEach((x) => (x.disabled = false)); return null;
     }
   }
   T.updCheck = updCheck; T.updGo = updGo;

@@ -29,6 +29,7 @@ class St:
     manifest = None
     prog = {"phase": "idle", "got": 0, "total": 0, "err": "", "path": ""}
     runs = []
+    opened = []   # update_open_release（手动下载）
     portable = False
 
 
@@ -147,17 +148,24 @@ def invoke(cmd, args):
     if cmd == "update_progress":
         return dict(St.prog)
     if cmd == "update_download":
+        # 照 upsrc.rs：依次试 GitHub → jsDelivr → ghfast.top；_gh_down = GitHub 不通，_bad = 每个来源的文件都校验不对
         tot = St.manifest["setup"]["size"]
+        srcs = ["GitHub", "jsDelivr", "ghfast.top"]
+        if St.manifest.get("_gh_down"):
+            St.prog = {"phase": "downloading", "got": 0, "total": 0, "err": "", "path": "", "src": "GitHub"}; time.sleep(0.6)
+            srcs = srcs[1:]
         for i in range(1, 6):
-            St.prog = {"phase": "downloading", "got": tot * i // 5, "total": tot, "err": "", "path": ""}; time.sleep(0.25)
+            St.prog = {"phase": "downloading", "got": tot * i // 5, "total": tot, "err": "", "path": "", "src": srcs[0]}; time.sleep(0.25)
         if St.manifest.get("_bad"):
-            St.prog = {"phase": "error", "got": tot, "total": tot, "err": "下载的文件校验不对（SHA-256 不一致），已丢弃", "path": ""}
+            St.prog = {"phase": "error", "got": tot, "total": tot, "err": "各个下载来源都没成功（" + "；".join(f"{x}：文件校验不对（SHA-256 不一致），已丢弃" for x in ["GitHub", "jsDelivr", "ghfast.top"]) + "）", "path": ""}
             raise Exception(St.prog["err"])
         path = f"/tmp/ai-grading-update/AI-Grading_{St.manifest['version']}_x64-setup.exe"
-        St.prog = {"phase": "done", "got": tot, "total": tot, "err": "", "path": path}
+        St.prog = {"phase": "done", "got": tot, "total": tot, "err": "", "path": path, "src": srcs[0]}
         return path
     if cmd == "update_run":
         St.runs.append(a); return None
+    if cmd == "update_open_release":
+        St.opened.append(a.get("ver")); return None
     if cmd in ("exam_list", "exam_create", "exam_ensure_dirs", "backup_snapshot", "backup_list", "backup_restore", "zip_export", "zip_import"):
         return cli(cmd, a)
     raise Exception("mock 没有这个命令 " + cmd)
@@ -353,13 +361,14 @@ with sync_playwright() as p:
     def mani(v, **kw):
         return {"version": v, "notes": "- 题库多维查重\n- 启动时检查新版本", "date": "2026-12-09", "setup": {"url": f"https://github.com/xmm1118/ai-grading-desktop/releases/download/v{v}/AI-Grading_{v}_x64-setup.exe", "sha256": "0" * 64, "size": 9 * 1048576}, "portable": {"url": "x", "sha256": "0" * 64, "size": 30 * 1048576}, **kw}
     nv = ".".join(map(str, (pver(VER)[0], pver(VER)[1], pver(VER)[2] + 1)))
-    St.manifest = mani(nv); St.runs = []
+    St.manifest = mani(nv, _gh_down=True); St.runs = []
     b, pg = launch(p)
     ok(wait(pg, "document.querySelector('#dkDlg[open]') && /发现新版本/.test(document.querySelector('#dkDlg').textContent)", 20), f"启动约 4 秒后提示新版本 v{nv}")
     ok("题库多维查重" in pg.inner_text("#dkDlg"), "弹窗里有更新说明")
     shot(pg, "12_发现新版本")
     pg.click("#dkDlg [data-u=go]")
     ok(wait(pg, "!!document.querySelector('#dkUpd progress')", 5), "下载时显示进度条")
+    ok(wait(pg, "/来源：jsDelivr/.test((document.querySelector('#dkUpd')||{}).textContent||'')", 5), "GitHub 连不上时自动换 jsDelivr，进度条写出来源")
     shot(pg, "13_下载进度")
     t0 = time.time()
     while not St.exited and time.time() - t0 < 15:
@@ -384,6 +393,9 @@ with sync_playwright() as p:
     pg.click("#dkDlg [data-u=go]")
     ok(wait(pg, "/校验不对/.test((document.querySelector('#dkUpd')||{}).textContent||'')", 10), "SHA-256 不一致时提示、不安装")
     ok(not St.runs and not St.exited, "校验失败时不打开安装包、不退出")
+    ok(pg.evaluate("/jsDelivr.*ghfast/.test(document.querySelector('#dkUpd').textContent)"), "三个来源都校验失败时逐个写明原因")
+    St.opened = []; pg.click("#dkUpd [data-u=rel]"); pg.wait_for_timeout(400)
+    ok(St.opened == [nv], "失败后「手动下载」打开对应版本的 Releases 页", St.opened)
     shot(pg, "14_校验失败")
     b.close()
     # 已是最新 / 连不上
@@ -396,6 +408,8 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); St.manifest = None
     pg.click(".dk-more summary"); pg.click("[data-dk=upd]")
     ok(wait(pg, "document.querySelector('#dkDlg[open]') && /没连上更新服务器/.test(document.querySelector('#dkDlg').textContent)", 10), "连不上时说明原因")
+    St.opened = []; pg.click("#dkDlg [data-rel]"); pg.wait_for_timeout(400)
+    ok(St.opened == [None], "连不上时也有「手动下载」（打开 Releases 列表页）", St.opened)
     b.close()
     # 免安装版：文案不同、下载后不退出
     St.manifest = mani(nv); St.portable = True; St.runs = []; St.exited = False

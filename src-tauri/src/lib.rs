@@ -5,6 +5,9 @@ mod convert;
 mod secret;
 pub mod store;
 mod update;
+mod upsrc;
+#[cfg(windows)]
+mod winrun;
 
 use base64::Engine;
 use serde::Serialize;
@@ -364,6 +367,7 @@ pub fn run() {
             update::update_progress,
             update::update_download,
             update::update_run,
+            update::update_open_release,
         ])
         .setup(|app| {
             let cfg = read_cfg(app.handle());

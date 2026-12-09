@@ -52,6 +52,8 @@ jobs:
           cp src-tauri/target/release/ai-grading.exe "rel/AI-Grading_${VER}_x64_portable.exe"
           node ci/manifest.mjs "$VER" rel "$REPO" > rel/latest.json
           cp rel/latest.json out/latest.json
+          # v0.2.2：英文名的安装包/免安装 exe 也放进 dist-windows，供 jsDelivr 镜像（cdn.jsdelivr.net/gh/<repo>@dist-windows/<文件名>，单文件上限 20 MB）
+          cp rel/*.exe out/
           cat rel/latest.json
           ls -la out rel
       - name: Publish exe to dist-windows branch
