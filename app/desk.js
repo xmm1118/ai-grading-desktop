@@ -659,7 +659,7 @@
   window.__deskTplPaperDoc = tplPaperDoc;
   function tplAnswerDoc(P) {
     const C = tplDocx(P, true), { M, r, p, grid, body, hdr } = C;
-    hdr.push(p([r("标准答案和评分标准", { bold: true, size: 24 })], { alignment: 1 }), p("﹉".repeat(60), { alignment: "center" }));
+    hdr.push(p([r("标准答案和评分标准", { bold: true, size: 24 })], { alignment: "center" }), p("﹉".repeat(60), { alignment: "center" }));
     M.secs.forEach((s, si) => {
       body.push(p([r(`${CN(si + 1)}、${s.title}（共 ${s.n} 题，共 ${fmt(s.sum)} 分）`, { bold: true })]));
       if (s.items.every(({ q }) => q.type === "单选")) {
