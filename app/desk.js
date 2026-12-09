@@ -613,6 +613,50 @@
     } catch (e) { say && say("模板栏", String(e)); }
   }
   window.__deskTplRow = tplRow;
+  /* 安工大 A3：试卷 docx（页面外框 = pgBorders，装订线/密封线 + 「试题纸（N）」在页眉里，每页都有） */
+  const CN = (n) => "零一二三四五六七八九十"[n] || (n < 20 ? "十" + "零一二三四五六七八九"[n - 10] : String(n));
+  function tplModel(P) {
+    const T = tplOf(P), secs = pSecs(P);
+    return { T, secs: secs.map((s) => ({ title: s.title, sum: s.sum, n: s.items.length, items: s.items.map(({ it, q, no }) => ({ no, q, score: +it.score || +q.score || 0, subs: subOf(q) })) })) };
+  }
+  function tplDocx(P, answer) {
+    const X = window.docx, { Document, Packer, Paragraph, TextRun, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, BorderStyle, PageNumber, UnderlineType } = X;
+    const M = tplModel(P), T = M.T, F = "宋体", r = (t, o = {}) => new TextRun({ text: String(t), font: F, size: 21, ...o });
+    const p = (ch, o = {}) => new Paragraph({ children: Array.isArray(ch) ? ch : [r(ch)], spacing: { line: 312 }, ...o });
+    const cell = (t, w, o = {}) => new TableCell({ width: { size: w, type: WidthType.DXA }, children: [p([r(t, o)], { alignment: AlignmentType.CENTER })] });
+    const grid = (rows, w) => new Table({ alignment: AlignmentType.CENTER, rows: rows.map((rw) => new TableRow({ height: { value: 495, rule: "atLeast" }, children: rw.map((t, i) => cell(t, i ? w : 900, { bold: !i })) })) });
+    const sch = T.school.split("").join("    "), lab = (answer ? "标准答案" : "试题纸").split("").join("    ");
+    const hdr = answer ? [] : [p("……………………………… 装 ……………………………… 订 ………………………………… 线 ………………………………………", { alignment: AlignmentType.CENTER }), p(""), p(`课程${T.course ? "  " + T.course + "  " : "________________"}班级________________________姓名__________________________学号____________________`), p(""), p("……………………………… 密 ……………………………… 封 ………………………………… 线 ………………………………………", { alignment: AlignmentType.CENTER })];
+    hdr.push(p([r(`${sch}    ${lab}（`, { size: 28, bold: true }), new TextRun({ children: [PageNumber.CURRENT], font: F, size: 28, bold: true }), r("）", { size: 28, bold: true })], { alignment: AlignmentType.CENTER, spacing: { before: 260, after: 260 } }));
+    const u = (t) => r(t, { size: 44, font: "华文中宋", underline: { type: UnderlineType.SINGLE } }), n = (t) => r(t, { size: 44, font: "华文中宋" });
+    const body = [p([u(T.year), n("学年第"), u(T.term), n("学期期末考试"), u(T.course), n("试卷"), u(T.juan + "卷")], { alignment: AlignmentType.CENTER }),
+      p(`考试形式：${T.form}    考试时长：${T.hours}    适用专业班级：${T.cls}`, { alignment: AlignmentType.CENTER }), p("")];
+    if (!answer) body.push(grid([["题号", ...M.secs.map((_, i) => CN(i + 1)), "总 分"], ["得分", ...M.secs.map(() => ""), ""]], Math.floor(14400 / (M.secs.length + 1))), p(""));
+    return { X, M, T, r, p, grid, hdr, body, Document, Packer, Header, Footer, Table, TableRow, TableCell, WidthType, AlignmentType, PageNumber };
+  }
+  function tplPaperDoc(P) {
+    const C = tplDocx(P, false), { X, M, r, p, grid, body } = C;
+    M.secs.forEach((s, si) => {
+      body.push(grid([["得分", ""]], 900));
+      body.push(p([r(`${CN(si + 1)}、${s.title}（共 ${s.n} 题，共 ${fmt(s.sum)} 分）`, { bold: true })]));
+      s.items.forEach(({ no, q, score, subs }) => {
+        body.push(p(`${no}. ${plainStem(q.stem)}${score ? `（${fmt(score)}分）` : ""}`, { spacing: { line: 624 } }));
+        if (hasOpts(q.type)) (q.opts || []).forEach((o, i) => body.push(p(`${LT(i)}. ${plainStem(o)}`, { indent: { left: 420 } })));
+        subs.forEach((z, zi) => body.push(p(`${subLabel(z, zi)} ${plainStem(z.stem)}${+z.score ? `（${fmt(+z.score)}分）` : ""}`, { indent: { left: 420 } })));
+        if (!(hasOpts(q.type) || q.type === "判断" || q.type === "填空")) for (let i = 0; i < 6; i++) body.push(p(""));
+      });
+    });
+    return tplWrap(C, `第`, "试题");
+  }
+  function tplWrap(C, _a, kind) {
+    const { X, T, r, p, hdr, body, Document, Header, Footer, AlignmentType, PageNumber } = C;
+    const ft = p([r(kind === "试题" ? "" : `${T.juan}卷答案  第`), new X.TextRun({ children: [PageNumber.CURRENT], size: 18 }), r(kind === "试题" ? "" : "页/共"), ...(kind === "试题" ? [] : [new X.TextRun({ children: [PageNumber.TOTAL_PAGES], size: 18 }), r("页")])], { alignment: AlignmentType.CENTER });
+    const bd = { style: X.BorderStyle.SINGLE, size: 12, color: "000000", space: 20 };
+    return new Document({ styles: { default: { document: { run: { font: "宋体", size: 21 } } } }, sections: [{
+      properties: { page: { size: { width: 16838, height: 23811 }, margin: { top: 1134, bottom: 1134, left: 1418, right: 1418, header: 680, footer: 567 }, borders: { pageBorderTop: bd, pageBorderBottom: bd, pageBorderLeft: bd, pageBorderRight: bd, pageBorders: { display: "allPages", offsetFrom: "text" } } } },
+      headers: { default: new Header({ children: hdr }) }, footers: { default: new Footer({ children: [ft] }) }, children: body }] });
+  }
+  window.__deskTplPaperDoc = tplPaperDoc;
   if (typeof render === "function") { const r1 = render; render = function () { const r = r1.apply(this, arguments); tplRow(); return r; }; }
   async function tplExport(P) { toast("一键导出：功能开发中"); }
   // 改动 → 自动保存
