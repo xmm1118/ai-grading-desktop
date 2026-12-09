@@ -25,6 +25,18 @@ class St:
     root = None
     selftest = None
     exited = False
+    # 自动更新模拟：manifest = None 时检查失败（模拟连不上）
+    manifest = None
+    prog = {"phase": "idle", "got": 0, "total": 0, "err": "", "path": ""}
+    runs = []
+    portable = False
+
+
+VER = json.load(open(os.path.join(os.path.dirname(APP), "src-tauri", "tauri.conf.json"), encoding="utf-8"))["version"]
+
+
+def pver(v):
+    return tuple(int(x) if x.isdigit() else 0 for x in v.lstrip("v").split("-")[0].split("."))
 
 
 def safe(rel):
@@ -52,7 +64,7 @@ def cfg_read():
 def invoke(cmd, args):
     a = args or {}
     if cmd == "app_info":
-        return {"version": "0.1.0", "os": "linux", "selftest": St.selftest, "soffice": None, "configDir": CFGD}
+        return {"version": VER, "os": "linux", "selftest": St.selftest, "soffice": None, "configDir": CFGD}
     if cmd == "cfg_load":
         c = cfg_read()
         if c.get("dataDir"):
@@ -126,6 +138,26 @@ def invoke(cmd, args):
         except Exception:
             raise Exception("连不上服务器（检查网络或地址）")
         return {"status": st, "ctype": ct, "b64": base64.b64encode(body).decode()}
+    if cmd == "update_check":
+        m = St.manifest
+        if not m:
+            raise Exception("连不上 GitHub")
+        k = "portable" if St.portable else "setup"
+        return {"current": VER, "latest": m["version"], "newer": pver(m["version"]) > pver(VER), "portable": St.portable, "notes": m.get("notes", ""), "date": m.get("date", ""), "size": m[k]["size"], "assetOk": True, "source": "api"}
+    if cmd == "update_progress":
+        return dict(St.prog)
+    if cmd == "update_download":
+        tot = St.manifest["setup"]["size"]
+        for i in range(1, 6):
+            St.prog = {"phase": "downloading", "got": tot * i // 5, "total": tot, "err": "", "path": ""}; time.sleep(0.25)
+        if St.manifest.get("_bad"):
+            St.prog = {"phase": "error", "got": tot, "total": tot, "err": "下载的文件校验不对（SHA-256 不一致），已丢弃", "path": ""}
+            raise Exception(St.prog["err"])
+        path = f"/tmp/ai-grading-update/AI-Grading_{St.manifest['version']}_x64-setup.exe"
+        St.prog = {"phase": "done", "got": tot, "total": tot, "err": "", "path": path}
+        return path
+    if cmd == "update_run":
+        St.runs.append(a); return None
     if cmd in ("exam_list", "exam_create", "exam_ensure_dirs", "backup_snapshot", "backup_list", "backup_restore", "zip_export", "zip_import"):
         return cli(cmd, a)
     raise Exception("mock 没有这个命令 " + cmd)
@@ -317,6 +349,62 @@ with sync_playwright() as p:
     ok(back["sheet"] == "data:image/jpeg;base64," and back["w"] == 800, "重载后答卷原图读回", back)
     ok(back["bank"] == "data:image/png;base64,", "重载后题目配图读回", back)
     b.close()
+    # ---- 6. 自动更新：启动时检查 → 弹窗（更新说明）→ 下载进度 → 打开安装包并存盘退出；跳过此版本；手动检查；连不上 ----
+    def mani(v, **kw):
+        return {"version": v, "notes": "- 题库多维查重\n- 启动时检查新版本", "date": "2026-12-09", "setup": {"url": f"https://github.com/xmm1118/ai-grading-desktop/releases/download/v{v}/AI-Grading_{v}_x64-setup.exe", "sha256": "0" * 64, "size": 9 * 1048576}, "portable": {"url": "x", "sha256": "0" * 64, "size": 30 * 1048576}, **kw}
+    nv = ".".join(map(str, (pver(VER)[0], pver(VER)[1], pver(VER)[2] + 1)))
+    St.manifest = mani(nv); St.runs = []
+    b, pg = launch(p)
+    ok(wait(pg, "document.querySelector('#dkDlg[open]') && /发现新版本/.test(document.querySelector('#dkDlg').textContent)", 20), f"启动约 4 秒后提示新版本 v{nv}")
+    ok("题库多维查重" in pg.inner_text("#dkDlg"), "弹窗里有更新说明")
+    shot(pg, "12_发现新版本")
+    pg.click("#dkDlg [data-u=go]")
+    ok(wait(pg, "!!document.querySelector('#dkUpd progress')", 5), "下载时显示进度条")
+    shot(pg, "13_下载进度")
+    t0 = time.time()
+    while not St.exited and time.time() - t0 < 15:
+        pg.wait_for_timeout(300)
+    ok(St.runs and St.runs[-1].get("silent") is False and St.runs[-1]["path"].endswith(f"AI-Grading_{nv}_x64-setup.exe"), "下载完打开安装包（不静默）", St.runs[-1:] )
+    ok(St.exited, "打开安装包后先存盘再退出")
+    b.close()
+    # 跳过此版本 → 下次启动不弹；手动检查仍能看到
+    St.prog = {"phase": "idle", "got": 0, "total": 0, "err": "", "path": ""}
+    b, pg = launch(p)
+    wait(pg, "document.querySelector('#dkDlg[open]') && /发现新版本/.test(document.querySelector('#dkDlg').textContent)", 20)
+    pg.click("#dkDlg [data-u=skip]"); pg.wait_for_timeout(500)
+    ok(cfg_read().get("updSkip") == nv, "「跳过这个版本」记进配置", cfg_read().get("updSkip"))
+    b.close()
+    b, pg = launch(p)
+    wait(pg, "window.__desk && __desk.ready", 30); pg.wait_for_timeout(6000)
+    ok(not pg.evaluate("!!(document.querySelector('#dkDlg[open]') && /发现新版本/.test(document.querySelector('#dkDlg').textContent))"), "跳过的版本启动时不再弹")
+    pg.click(".dk-more summary"); pg.click("[data-dk=upd]")
+    ok(wait(pg, "document.querySelector('#dkDlg[open]') && /发现新版本/.test(document.querySelector('#dkDlg').textContent)", 10), "「更多 → 检查更新」手动仍能看到跳过的版本")
+    # 校验失败：提示原因、按钮恢复、不退出
+    St.manifest = mani(nv, _bad=True); St.runs = []; St.exited = False
+    pg.click("#dkDlg [data-u=go]")
+    ok(wait(pg, "/校验不对/.test((document.querySelector('#dkUpd')||{}).textContent||'')", 10), "SHA-256 不一致时提示、不安装")
+    ok(not St.runs and not St.exited, "校验失败时不打开安装包、不退出")
+    shot(pg, "14_校验失败")
+    b.close()
+    # 已是最新 / 连不上
+    St.manifest = mani(VER)
+    b, pg = launch(p)
+    wait(pg, "window.__desk && __desk.ready", 30); pg.wait_for_timeout(5500)
+    ok(not pg.evaluate("!!document.querySelector('#dkDlg[open]')"), "已是最新时启动不弹")
+    pg.click(".dk-more summary"); pg.click("[data-dk=upd]")
+    ok(wait(pg, "document.querySelector('#dkDlg[open]') && /已经是最新版本/.test(document.querySelector('#dkDlg').textContent)", 10), "手动检查：已经是最新版本")
+    pg.keyboard.press("Escape"); St.manifest = None
+    pg.click(".dk-more summary"); pg.click("[data-dk=upd]")
+    ok(wait(pg, "document.querySelector('#dkDlg[open]') && /没连上更新服务器/.test(document.querySelector('#dkDlg').textContent)", 10), "连不上时说明原因")
+    b.close()
+    # 免安装版：文案不同、下载后不退出
+    St.manifest = mani(nv); St.portable = True; St.runs = []; St.exited = False
+    c = cfg_read(); c.pop("updSkip", None); json.dump(c, open(os.path.join(CFGD, "config.json"), "w", encoding="utf-8"), ensure_ascii=False)
+    b, pg = launch(p)
+    ok(wait(pg, "document.querySelector('#dkDlg[open]') && /免安装版/.test(document.querySelector('#dkDlg').textContent)", 20), "免安装版：弹窗说明新 exe 放哪")
+    pg.click("#dkDlg [data-u=go]")
+    ok(wait(pg, "/新版已下载/.test((document.querySelector('#dkUpd')||{}).textContent||'')", 10) and not St.exited, "免安装版下载后打开文件夹、不退出")
+    b.close(); St.portable = False; St.manifest = None
     # ---- 5. 窄窗口 / 横屏小屏截图 ----
     b, pg = launch(p, vp=(1024, 640))
     wait(pg, "window.__desk && __desk.ready", 30); pg.wait_for_timeout(1000); shot(pg, "11_窄窗口1024")

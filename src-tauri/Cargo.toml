@@ -1,6 +1,6 @@
 [package]
 name = "ai-grading"
-version = "0.1.0"
+version = "0.2.0"
 description = "AI阅卷系统（桌面预览版）"
 edition = "2021"
 
@@ -22,6 +22,8 @@ base64 = "0.22"
 zip = { version = "2", default-features = false, features = ["deflate"] }
 # AI 接口直连（不走网页，避开跨域）
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+# 自动更新：下载的安装包核对 SHA-256
+sha2 = "0.10"
 
 [target.'cfg(windows)'.dependencies]
 # API Key 用 Windows 账户加密（DPAPI）存本机

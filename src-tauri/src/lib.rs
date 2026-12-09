@@ -4,6 +4,7 @@
 mod convert;
 mod secret;
 pub mod store;
+mod update;
 
 use base64::Engine;
 use serde::Serialize;
@@ -359,6 +360,10 @@ pub fn run() {
             doc_convert,
             set_zoom,
             desk_exit,
+            update::update_check,
+            update::update_progress,
+            update::update_download,
+            update::update_run,
         ])
         .setup(|app| {
             let cfg = read_cfg(app.handle());

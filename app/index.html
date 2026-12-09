@@ -261,6 +261,31 @@
       .x-rq-n { color: var(--fill-system-orange); }
       .x-rq-dlg { width: min(900px, calc(100vw - 32px)); max-width: min(900px, calc(100vw - 32px)); }
       .x-dup td { vertical-align: top; }
+      .x-dst { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 13px; line-height: 20px; white-space: nowrap; }
+      .x-dst-s { background: color-mix(in srgb, var(--fill-system-green, #2a9d4b) 18%, transparent); }
+      .x-dst-d { background: color-mix(in srgb, var(--fill-system-red, #d33) 16%, transparent); }
+      .x-dst-m { background: color-mix(in srgb, var(--fill-system-orange, #e8912d) 24%, transparent); }
+      .x-dst-n { background: color-mix(in srgb, var(--text-secondary, #888) 12%, transparent); }
+      .x-dupk { display: inline-block; padding: 0 6px; border-radius: 4px; font-size: 13px; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--fill-primary) 14%, transparent); }
+      .x-dupk-dup { background: color-mix(in srgb, var(--fill-system-red, #d33) 18%, transparent); }
+      .x-dupk-maybe { background: color-mix(in srgb, var(--fill-system-orange, #e8912d) 26%, transparent); }
+      .x-dupc { border: 1px solid var(--stroke-primary); border-radius: var(--r-s); padding: 8px; margin: 6px 0; }
+      .x-dupc-k { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-bottom: 6px; }
+      .x-dupc-g { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+      .x-dupc-s { min-width: 0; border-left: 3px solid var(--stroke-primary); padding-left: 8px; }
+      .x-dupc-ims { display: flex; flex-wrap: wrap; gap: 6px; }
+      .x-dupc-ims figure { margin: 0; text-align: center; }
+      .x-dupc-ims img { max-width: 220px; max-height: 150px; background: #fff; border: 1px solid var(--stroke-primary); border-radius: 4px; display: block; }
+      .x-dupc-ims figcaption { font-size: 12px; color: var(--text-secondary); }
+      .x-dupc-ps { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+      .x-dupc-pr { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
+      .x-dupov { width: 320px; max-width: 100%; height: auto; background: #fff; border: 1px solid var(--stroke-primary); border-radius: 4px; }
+      .x-dupg { margin: 0 0 8px; }
+      .x-dupg-i { display: flex; gap: 8px; align-items: flex-start; padding: 4px 0; border-top: 1px dashed var(--stroke-primary); }
+      .x-dupg-i input { margin-top: 4px; }
+      #dupDlg h4 { margin: 12px 0 6px; font-size: 16px; }
+      .x-zst-dup { color: var(--text-primary); background: color-mix(in srgb, var(--fill-system-orange, #e8912d) 16%, transparent); border-radius: 4px; padding: 2px 6px; }
+      @media (max-width: 700px) { .x-dupc-g { grid-template-columns: 1fr; } }
       .x-btag { border: 1px solid var(--fill-primary); }
       .x-btag .x-row > label { display: inline-flex; gap: 6px; align-items: center; }
       @media (max-width: 860px) { .x-rq { grid-template-columns: 1fr; } .x-rq-src { position: static; } .x-rq-pgs { max-height: 46vh; } .x-bk-sub { grid-template-columns: 60px minmax(0, 1fr); } .x-fx-tip { display: none; } }
@@ -842,6 +867,7 @@
         alter: { on: true }, leg: { on: true, thr: 0.5, box: 5 }, ptmiss: { on: true }, wrongbox: { on: true }, offtopic: { on: true }, draw: { on: true }, spot: { on: true },
         objLow: { on: true }, objMulti: { on: true }, objEmpty: { on: true }, objErase: { on: true, ratio: 0.6 }, zero: { on: true }, blankSheet: { on: true }, appeal: { on: true },
         omr: { floor: 0.18, low: 0.25, med: 2.2, more: 0.6 }, xz: { floorNew: 0.55, floorOld: 0.75, gain: 0.3, band: 0.08 }, high: 50,
+        dup: { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ai: false },
       };
       const RISK_LAB = {
         dual: "两次评分差 ≥ max(下限, 满分×比例)", conf: "AI 把握度低于", rate: "AI 得分率低于（%，防答对判错）", blank: "空白题（框内墨迹占比低于）", out: "越界作答（框外 n 毫米内多出墨迹占比高于）",
@@ -1075,6 +1101,8 @@
           </div>
           <div class="x-row" style="margin-top:10px"><strong>涂卡识别</strong><label>判涂下限 ${nu("omr", "floor", 0.01)}</label><label>其他涂点中位数倍数 ${nu("omr", "med", 0.1)}</label><label>多涂比例 ${nu("omr", "more", 0.05)}</label><label>低把握度 ${nu("omr", "low", 0.05)}</label></div>
           <div class="x-row" style="margin-top:6px"><strong>选做题涂号</strong><label>新答题卡下限 ${nu("xz", "floorNew", 0.05)}</label><label>旧答题卡下限 ${nu("xz", "floorOld", 0.05)}</label><label>比底图高 ${nu("xz", "gain", 0.05)}</label><label>不清范围 ±${nu("xz", "band", 0.01)}</label></div>
+          <div class="x-row" style="margin-top:6px"><strong>题库查重</strong><label>题干相同 ≥ ${nu("dup", "stem", 0.01)}</label><label>选项相同 ≥ ${nu("dup", "opt", 0.01)}</label><label>图片相同：汉明距 ≤ ${nu("dup", "hLo", 1)}</label><label>图片不同：≥ ${nu("dup", "hHi", 1)}</label><span class="x-sub" style="margin:0">中间算「待人工看」</span>
+            <label class="x-chk"><input type="checkbox" data-rk="dup.ai" ${R.dup.ai ? "checked" : ""} ${AIKEY ? "" : "disabled"} />「待看」的图用 AI 复判${AIKEY ? "（会把两张图发给视觉模型）" : "（没填 API Key，不可用）"}</label></div>
           <div class="x-row" style="margin-top:6px"><label>高风险（公布成绩前要二次确认）的风险分 ≥ ${`<input class="x-in" type="number" step="5" data-rk="high" value="${esc(R.high)}" style="width:80px" />`}</label><button class="x-btn" id="rkReset">恢复默认</button>
           <span class="x-sub" style="margin:0">改了涂卡阈值要回「识别」页重新识别才生效。</span></div></details>`;
       }
@@ -1192,6 +1220,7 @@
         const t = TABS.find((t) => t.id === S.tab) || TABS[0];
         const v = $("#view"); v.innerHTML = ""; v.oninput = v.onchange = null;
         t.render(v);
+        fpSoon();
       }
       $("#tabs").addEventListener("click", (e) => { const b = e.target.closest("[data-tab]"); if (b) go(b.dataset.tab); });
 
@@ -1425,7 +1454,7 @@
         const srcSel = `<select class="x-in" data-bf="src" aria-label="来源">${[["", "全部来源"], ["bank", "仅题库"], ...S.papers.filter(Boolean).map((p) => [p.id, "试卷：" + (p.name || "未命名")])].map(([v, t]) => `<option value="${esc(v)}" ${BF.src === v ? "selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
         v.innerHTML = `<h2 class="x-h">题库</h2>
           <p class="x-sub">题干、选项、答案、解析支持 $行内$ 与 $$独立$$ LaTeX 公式。</p>
-          <div class="x-row" style="margin-bottom:12px"><button class="x-btn x-btn--p" data-bk="new">+ 新建题目</button><button class="x-btn" data-bk="imp">批量导入文本</button><button class="x-btn" data-bk="xtpl">下载Excel模板</button><button class="x-btn" data-bk="xls">Excel批量导入</button><button class="x-btn" data-bk="upf">从试卷上传（PDF/Word/图片）</button><button class="x-btn" data-bk="impj">导入题库JSON</button><button class="x-btn" data-bk="expj" ${S.bank.length ? "" : "disabled"}>导出题库JSON</button><button class="x-btn${S.pend.items.length ? " x-btn--p" : ""}" data-bk="rv">待审核${S.pend.items.length ? `（${S.pend.items.length}）` : ""}</button></div>
+          <div class="x-row" style="margin-bottom:12px"><button class="x-btn x-btn--p" data-bk="new">+ 新建题目</button><button class="x-btn" data-bk="imp">批量导入文本</button><button class="x-btn" data-bk="xtpl">下载Excel模板</button><button class="x-btn" data-bk="xls">Excel批量导入</button><button class="x-btn" data-bk="upf">从试卷上传（PDF/Word/图片）</button><button class="x-btn" data-bk="impj">导入题库JSON</button><button class="x-btn" data-bk="expj" ${S.bank.length ? "" : "disabled"}>导出题库JSON</button><button class="x-btn" data-bk="dupscan" ${S.bank.length > 1 ? "" : "disabled"} title="按题干、选项、图片找出重复题和变式题">全库查重</button><button class="x-btn${S.pend.items.length ? " x-btn--p" : ""}" data-bk="rv">待审核${S.pend.items.length ? `（${S.pend.items.length}）` : ""}</button></div>
           ${S.pend.items.length ? `<div class="x-banner" role="status"><strong>有 ${S.pend.items.length} 道导入的题待审核</strong>，对照原卷核对、通过后才会进入题库。 <button class="x-btn x-btn--p" data-bk="rv">去审核</button></div>` : ""}
           <div class="x-row x-panel">${srcSel}${fs("subject", subs, "全部学科")}${fs("type", Q_T, "全部题型")}${fs("diff", DIFF, "全部难度")}<input class="x-in" data-bf="kp" placeholder="知识点" aria-label="知识点" value="${esc(BF.kp)}" style="width:130px" /><input class="x-in" data-bf="kw" type="search" placeholder="关键词" aria-label="关键词" value="${esc(BF.kw)}" style="width:180px" /></div>
           <div id="bkList"></div>`;
@@ -1467,7 +1496,7 @@
           const th = orig ? `<img src="${esc(q.orig.src)}" alt="原图题" style="display:block;max-width:180px;max-height:64px;background:#fff;border-radius:4px;margin-bottom:4px" />` : "";
           const one = mdStrip(stem), txt = stem.trim() ? tex(one.length > 160 ? one.slice(0, 160) + "…" : one) : orig ? "" : `<span class="x-sub">${nImg ? "（图片题）" : "（无题干）"}</span>`;
           const kp = Array.isArray(q.kp) ? q.kp.join(", ") : typeof q.kp === "object" ? "" : q.kp;
-          return `<tr>${ck}<td class="n">${i + 1}</td><td style="white-space:nowrap">${esc(q.type)}${q.group ? `<br><small class="x-sub">材料 ${esc(q.group)}</small>` : ""}${e.only ? `<br><span class="chip">仅在试卷中</span>` : ""}</td><td>${th}<div class="x-bk-stem">${txt}</div>${q.subject ? `<small class="x-sub">${esc(q.subject)}${q.chapter ? " · " + esc(q.chapter) : ""}</small>` : ""}</td><td>${esc(kp)}</td><td>${esc(q.diff)}</td><td class="n">${esc(typeof q.score === "object" ? "" : q.score)}</td>${ops}</tr>`;
+          return `<tr>${ck}<td class="n">${i + 1}</td><td style="white-space:nowrap">${esc(q.type)}${q.group ? `<br><small class="x-sub">材料 ${esc(q.group)}</small>` : ""}${q.vg ? `<br><span class="chip" title="变式组：组卷「换一题」优先在组里换">变式组 ${vgMembers(q).length}</span>` : ""}${e.only ? `<br><span class="chip">仅在试卷中</span>` : ""}</td><td>${th}<div class="x-bk-stem">${txt}</div>${q.subject ? `<small class="x-sub">${esc(q.subject)}${q.chapter ? " · " + esc(q.chapter) : ""}</small>` : ""}</td><td>${esc(kp)}</td><td>${esc(q.diff)}</td><td class="n">${esc(typeof q.score === "object" ? "" : q.score)}</td>${ops}</tr>`;
         } catch (err) { return `<tr>${ck}<td class="n">${i + 1}</td><td colspan="5"><span class="x-low">此题显示出错</span> <small class="x-sub">${esc(err && err.message)}</small></td>${ops}</tr>`; }
       }
       function bankList() {
@@ -1572,6 +1601,7 @@
         else if (a === "impj") return pickFile(".json,application/json", (t) => {
           try { const p = JSON.parse(t), arr = Array.isArray(p) ? p : p.bank; if (!Array.isArray(arr)) throw new Error("没有找到题目数组"); S.bank.push(...arr.map((x) => newQ({ ...x, id: qid() }))); render(); } catch (err) { alert("导入失败：" + err.message); }
         });
+        else if (a === "dupscan") return dupScanDlg();
         else if (a === "expj") return download("题库.json", JSON.stringify({ app: "AI阅卷系统-题库", bank: S.bank }, null, 1), "application/json");
         else if (a === "addopt") BED.opts.push("");
         else if (a === "rmopt") BED.opts.pop();
@@ -1921,37 +1951,348 @@
         pendGC(); render();
       }
       function rqBack() { if (!leaveOK(JSON.stringify(BED) !== BEDSNAP)) return; BED = null; window.scrollTo(0, 0); render(); }
-      /* 入库查重：题干去空白、标点、LaTeX 记号后取相邻两字（bigram）集合，Jaccard ≥ 0.85 视为相似 */
+      /* ---------- 题库多维查重（2026-12-09）：每道题一个指纹 = 题干（规范化文字）+ 选项（集合，与顺序无关）+ 图片（每张 64 位感知哈希） ----------
+         判定：题干、选项、图都相同 → 重复题；题干相同（选项相同或都没有）、图不同 → 同问法变式；题干不同、图相同 → 同图不同问；
+               题干和图相同、选项不同 → 选项变式；只有图的题图相同 → 重复；多图题按最优匹配（每张都要配上，顺序无关）。
+         图片：去白边 → 灰度 → 二值化（Otsu）抽出线条 → 32×32 墨迹密度 → DCT 取 8×8 低频 → 64 位 pHash。
+               对缩放、重扫、轻微裁切稳；镜像、旋转 90° 当成不同的图（不做这两种不变性）。汉明距 ≤ 相同阈值算相同，≥ 不同阈值算不同，中间「待人工看」。
+         指纹只在内存和本机缓存（localStorage aiyj-imfp-v1，图片哈希按图片内容签名存），不进项目 JSON、不进飞书。
+         变式组：题目上的可选字段 q.vg（随「完整JSON」往返，不加飞书字段）；合并时被并掉的题号记在保留题的 q.alias 里，别的考试里旧试卷的引用照样找得到。 */
       const dupNorm = (s) => String(s ?? "").replace(/\{\{img:[\w-]+\}\}/g, "").toLowerCase().replace(/[\s\p{P}$^`~|<>=+]/gu, "");
       function bigrams(s) { const g = new Set(); for (let i = 0; i < s.length - 1; i++) g.add(s.slice(i, i + 2)); if (s.length === 1) g.add(s); return g; }
       function jaccard(A, B) { if (!A.size || !B.size) return 0; let n = 0; const [x, y] = A.size <= B.size ? [A, B] : [B, A]; x.forEach((k) => { if (y.has(k)) n++; }); return n / (A.size + B.size - n); }
-      const stemSim = (a, b) => jaccard(bigrams(dupNorm(a)), bigrams(dupNorm(b)));
-      function dupFind(q, pool) {
-        const A = bigrams(dupNorm(q.stem)); if (A.size < 2) return null; let best = null;
-        pool.forEach((p) => { if (p.q.id === q.id) return; const s = jaccard(A, p.g); if (s >= DUP_T && (!best || s > best.sim)) best = { q: p.q, sim: s }; });
+      const dHas = (s) => String(s ?? "").trim() !== "";
+      const DUP_DEF = { stem: 0.85, opt: 0.9, hLo: 6, hHi: 14, ai: false };
+      const DTH = () => ({ ...DUP_DEF, ...((TH() || {}).dup || {}) });
+      const DUP_K = { dup: "重复题", maybe: "待人工看", varQ: "同问法变式", sameImg: "同图不同问", optVar: "选项变式" };
+      const GREEK = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", varphi: "φ", omega: "ω", Delta: "Δ", Omega: "Ω", Sigma: "Σ", Phi: "Φ" };
+      const TEXSYN = { le: "leq", ge: "geq", ne: "neq", leqslant: "leq", geqslant: "geq", to: "rightarrow", gets: "leftarrow", lt: "<", gt: ">", dots: "cdots", ldots: "cdots" };
+      /* 题干 / 选项规范化：统一 LaTeX 写法（\frac12 = \frac{1}{2}、\dfrac = \frac、x^2 = x^{2}、\le = \leq、\pi = π、去 \left \right 和间距命令、\mathrm{} 去壳），
+         全角转半角，去空白、标点、题号、填空横线；数学结构用的 { } ^ _ \ 保留（避免 \frac{12}{3} 和 \frac{1}{23} 撞成一样） */
+      function texCanon(s0) {
+        let s = String(s0 ?? "").normalize("NFKC").replace(/\{\{img:[\w-]+\}\}/g, "");
+        s = s.replace(/\\\(|\\\)|\\\[|\\\]/g, "$").replace(/\$+/g, " ");
+        s = s.replace(/\\[dt]frac/g, "\\frac").replace(/\\(?:left|right|big|Big|bigg|Bigg)(?![a-zA-Z])\s*/g, "").replace(/\\(?:displaystyle|limits|nolimits)(?![a-zA-Z])/g, "")
+          .replace(/\\(?:,|;|:|!|>| )|\\(?:quad|qquad|enspace|thinspace|medspace|thickspace)(?![a-zA-Z])/g, " ").replace(/~/g, " ");
+        for (let k = 0; k < 3; k++) s = s.replace(/\\(?:mathrm|mathit|mathbf|mathsf|text|textrm|textit|textbf|operatorname|boldsymbol|rm|bf)\s*\{([^{}]*)\}/g, "$1");
+        s = s.replace(/\\([a-zA-Z]+)/g, (m, c) => (GREEK[c] ? GREEK[c] : TEXSYN[c] ? (/^[<>]$/.test(TEXSYN[c]) ? TEXSYN[c] : "\\" + TEXSYN[c]) : m));
+        s = s.replace(/≤/g, "\\leq ").replace(/≥/g, "\\geq ").replace(/≠/g, "\\neq ").replace(/×/g, "\\times ").replace(/÷/g, "\\div ").replace(/·/g, "\\cdot ").replace(/→/g, "\\rightarrow ").replace(/∞/g, "\\infty ")
+          .replace(/\^\s*\{?\s*\\circ\s*\}?/g, "°");
+        // 参数统一加花括号
+        for (let k = 0; k < 2; k++) {
+          s = s.replace(/\\frac\s*([^\s{\\])\s*([^\s{\\])/g, "\\frac{$1}{$2}").replace(/\\frac\s*(\{[^{}]*\})\s*([^\s{\\])/g, "\\frac$1{$2}").replace(/\\frac\s*([^\s{\\])\s*\{/g, "\\frac{$1}{")
+            .replace(/\\sqrt\s*([^\s{\\[])/g, "\\sqrt{$1}").replace(/([\^_])\s*([^\s{\\])/g, "$1{$2}").replace(/([\^_])\s*(\\[a-zA-Z]+)/g, "$1{$2}");
+        }
+        s = s.replace(/^\s*(?:\d{1,3}|[(]\s*\d{1,3}\s*[)])\s*[.、:](?!\d)/, "").replace(/_{2,}/g, " ").replace(/[(]\s*[)]/g, " ");
+        return s.toLowerCase().replace(/[\s$`~|]/g, "").replace(/(?![{}^_\\])[\p{P}]/gu, "");
+      }
+      const optCanon = (o) => texCanon(String(o ?? "").replace(/^\s*[A-Ha-hＡ-Ｈ]\s*[.．、)）:：]\s*/, ""));
+      const stemSim = (a, b) => { const x = texCanon(a), y = texCanon(b); return x && x === y ? 1 : jaccard(bigrams(x), bigrams(y)); };
+      /* ---- 图片指纹 ---- */
+      const IMFP = new Map(), IMWAIT = new Map(); let IMSAVE = 0;
+      try { const o = JSON.parse(localStorage.getItem("aiyj-imfp-v1") || "{}"); Object.entries(o).forEach(([k, v]) => { const [h, ar, bb] = String(v).split("|"); IMFP.set(k, h === "x" ? { blank: 1 } : { h: [parseInt(h.slice(0, 8), 16) | 0, parseInt(h.slice(8, 16), 16) | 0], ar: +ar || 1, bb: bb ? bb.split(",").map(Number) : [0, 0, 1, 1] }); }); } catch (e) {}
+      function imfpPersist() {
+        clearTimeout(IMSAVE); IMSAVE = setTimeout(() => { try { const o = {}; [...IMFP.entries()].slice(-4000).forEach(([k, v]) => { if (v.err) return; o[k] = v.blank ? "x" : imHex(v.h) + "|" + (+v.ar).toFixed(3) + "|" + v.bb.map((x) => (+x).toFixed(3)).join(","); }); localStorage.setItem("aiyj-imfp-v1", JSON.stringify(o)); } catch (e) {} }, 1500);
+      }
+      const imHex = (h) => (h[0] >>> 0).toString(16).padStart(8, "0") + (h[1] >>> 0).toString(16).padStart(8, "0");
+      const SIGC = new Map();
+      const imSigOf = (src) => { const s = String(src || ""); if (s.length < 600) return "u:" + s; let k = SIGC.get(s); if (!k) { k = s.length.toString(36) + "-" + fnv8(s.slice(0, 4096)) + fnv8(s.slice(-4096)) + fnv8(s.slice(s.length >> 1, (s.length >> 1) + 2048)); if (SIGC.size > 6000) SIGC.clear(); SIGC.set(s, k); } return k; };
+      const pop32 = (x) => { x -= (x >>> 1) & 0x55555555; x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return (((x + (x >>> 4)) & 0x0f0f0f0f) * 0x01010101) >>> 24; };
+      const hamm = (a, b) => pop32(a[0] ^ b[0]) + pop32(a[1] ^ b[1]);
+      let DCTC = null;
+      /* 灰度数组 → 指纹（纯计算，测试可直接调）：g 为 0–255 灰度，w×h。
+         步骤：Otsu 二值化取线条点 → 投影法估倾角（±3°，步长 0.25°，扫描歪了先扶正）→ 去掉 0.2% 离群点后取外框（去白边、去纸面噪点）
+         → 32×32 线条密度（开方、一遍 [1 2 1] 平滑）→ DCT 取 8×8 低频 → 阈值 = 中位数 + 0.2×标准差（「死区」，对称 / 稀疏线条图的近 0 系数不随噪声乱跳）→ 64 位 */
+      function imHashGray(g, w, h) {
+        let mn = 255, mx = 0; const hist = new Array(256).fill(0);
+        for (let i = 0; i < g.length; i++) { const v = g[i] | 0; hist[v]++; if (v < mn) mn = v; if (v > mx) mx = v; }
+        if (mx - mn < 40) return { blank: 1 };
+        let sum = 0; for (let i = 0; i < 256; i++) sum += i * hist[i];
+        let sB = 0, wB = 0, best = -1, t = 128; const N = g.length;
+        for (let i = 0; i < 256; i++) { wB += hist[i]; if (!wB) continue; const wF = N - wB; if (!wF) break; sB += i * hist[i]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; t = i; } }
+        let nInk = 0; for (let i = 0; i < N; i++) if (g[i] <= t) nInk++;
+        const inv = nInk > N * 0.6; if (inv) nInk = N - nInk; // 黑底白线
+        if (nInk < 30) return { blank: 1 };
+        const step = nInk > 120000 ? Math.ceil(nInk / 120000) : 1, n = Math.ceil(nInk / step), PX = new Float32Array(n), PY = new Float32Array(n); let k = 0, c = 0;
+        for (let y = 0; y < h; y++) for (let x = 0, o = y * w; x < w; x++) { if ((g[o + x] <= t) !== inv) { if (c++ % step === 0 && k < n) { PX[k] = x; PY[k] = y; k++; } } }
+        const cx = w / 2, cy = h / 2, L = Math.ceil(Math.hypot(w, h)) + 4, hy = new Float64Array(L), hx = new Float64Array(L);
+        let ang = 0, bs = -1;
+        for (let a = -3; a <= 3.001; a += 0.25) {
+          const r = (a * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r); hy.fill(0); hx.fill(0);
+          for (let i = 0; i < k; i++) { const dx = PX[i] - cx, dy = PY[i] - cy; hx[(dx * co - dy * si + L / 2) | 0]++; hy[(dx * si + dy * co + L / 2) | 0]++; }
+          let sc = 0; for (let i = 0; i < L; i++) sc += hx[i] * hx[i] + hy[i] * hy[i];
+          if (sc > bs + 1e-6) { bs = sc; ang = a; }
+        }
+        const r = (ang * Math.PI) / 180, co = Math.cos(r), si = Math.sin(r), RX = new Float32Array(k), RY = new Float32Array(k);
+        for (let i = 0; i < k; i++) { const dx = PX[i] - cx, dy = PY[i] - cy; RX[i] = dx * co - dy * si; RY[i] = dx * si + dy * co; }
+        const pct = (A, p) => { const S2 = Float32Array.from(A).sort(); return S2[Math.min(S2.length - 1, Math.max(0, Math.round((S2.length - 1) * p)))]; };
+        const x0 = pct(RX, 0.002), x1 = pct(RX, 0.998), y0 = pct(RY, 0.002), y1 = pct(RY, 0.998);
+        if (x1 - x0 < 3 || y1 - y0 < 3) return { blank: 1 };
+        const G = 32, acc = new Float64Array(G * G);
+        for (let i = 0; i < k; i++) { const X = RX[i], Y = RY[i]; if (X < x0 || X > x1 || Y < y0 || Y > y1) continue; acc[Math.min(G - 1, (((Y - y0) / (y1 - y0)) * G) | 0) * G + Math.min(G - 1, (((X - x0) / (x1 - x0)) * G) | 0)]++; }
+        let am = 0; for (let i = 0; i < G * G; i++) if (acc[i] > am) am = acc[i];
+        for (let i = 0; i < G * G; i++) acc[i] = Math.sqrt(acc[i] / am);
+        const tmp = new Float64Array(G * G);
+        for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const l = acc[y * G + Math.max(0, x - 1)], rr = acc[y * G + Math.min(G - 1, x + 1)]; tmp[y * G + x] = (l + 2 * acc[y * G + x] + rr) / 4; }
+        for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) { const u = tmp[Math.max(0, y - 1) * G + x], d = tmp[Math.min(G - 1, y + 1) * G + x]; acc[y * G + x] = (u + 2 * tmp[y * G + x] + d) / 4; }
+        if (!DCTC) { DCTC = new Float64Array(8 * G); for (let u = 0; u < 8; u++) for (let x = 0; x < G; x++) DCTC[u * G + x] = Math.cos(((2 * x + 1) * u * Math.PI) / (2 * G)); }
+        const row = new Float64Array(G * 8);
+        for (let y = 0; y < G; y++) for (let u = 0; u < 8; u++) { let s2 = 0; for (let x = 0; x < G; x++) s2 += acc[y * G + x] * DCTC[u * G + x]; row[y * 8 + u] = s2; }
+        const cf = new Float64Array(64);
+        for (let v = 0; v < 8; v++) for (let u = 0; u < 8; u++) { let s2 = 0; for (let y = 0; y < G; y++) s2 += row[y * 8 + u] * DCTC[v * G + y]; cf[v * 8 + u] = s2; }
+        const rest = [...cf.slice(1)], md = rest.slice().sort((a, b) => a - b)[31], mu = rest.reduce((a, b) => a + b, 0) / 63, sd = Math.sqrt(rest.reduce((a, b) => a + (b - mu) * (b - mu), 0) / 63), th = md + 0.2 * sd;
+        const hh = [0, 0]; for (let i = 0; i < 64; i++) if (cf[i] > th) hh[i >> 5] |= 1 << (i & 31);
+        const bx0 = pct(PX, 0.002), bx1 = pct(PX, 0.998), by0 = pct(PY, 0.002), by1 = pct(PY, 0.998);
+        return { h: hh, ar: (x1 - x0) / (y1 - y0), bb: [bx0 / w, by0 / h, Math.min(1, (bx1 + 1) / w), Math.min(1, (by1 + 1) / h)], sk: ang };
+      }
+      function imLoad(src) {
+        return new Promise((res) => { let done = false; const im = new Image(); const fin = (v) => { if (!done) { done = true; clearTimeout(tm); res(v); } };
+          const tm = setTimeout(() => fin(null), 20000); im.onload = () => fin(im); im.onerror = () => fin(null); im.src = src; });
+      }
+      async function imHashSrc(src) {
+        const im = await imLoad(src); if (!im || !im.naturalWidth) return { err: 1 };
+        // 统一到长边 512 像素再算（小图放大、大图缩小），不同分辨率的同一张图走同一套尺度
+        const W0 = im.naturalWidth, H0 = im.naturalHeight, sc = Math.min(4, 512 / Math.max(W0, H0)), w = Math.max(8, Math.round(W0 * sc)), h = Math.max(8, Math.round(H0 * sc));
+        const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext && c.getContext("2d", { willReadFrequently: true }); if (!x || !x.getImageData) return { err: 1 };
+        // 大幅缩小时逐级减半（浏览器一步缩小会丢掉细线）
+        let srcEl = im, sw = W0, sh = H0;
+        while (sw / 2 > w && sh / 2 > h) { const t = document.createElement("canvas"); t.width = Math.round(sw / 2); t.height = Math.round(sh / 2); const y = t.getContext("2d"); y.fillStyle = "#fff"; y.fillRect(0, 0, t.width, t.height); y.imageSmoothingQuality = "high"; y.drawImage(srcEl, 0, 0, t.width, t.height); srcEl = t; sw = t.width; sh = t.height; }
+        x.imageSmoothingQuality = "high"; x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); x.drawImage(srcEl, 0, 0, w, h);
+        const d = x.getImageData(0, 0, w, h).data, g = new Uint8ClampedArray(w * h);
+        for (let i = 0, j = 0; j < g.length; i += 4, j++) g[j] = (d[i] * 299 + d[i + 1] * 587 + d[i + 2] * 114) / 1000;
+        return imHashGray(g, w, h);
+      }
+      /* 取一张图的指纹：有缓存直接给；没有就排队算（返回 null），算完回调 */
+      let CANV = null;
+      const canvOK = () => { if (CANV == null) { try { const c = document.createElement("canvas"), x = c.getContext && c.getContext("2d"); CANV = !!(x && x.getImageData); } catch (e) { CANV = false; } } return CANV; };
+      function imFP(src) {
+        const k = imSigOf(src), hit = IMFP.get(k); if (hit) return hit;
+        if (!canvOK()) return { err: 1 }; // 没有画布（无头测试环境）：只按文字比，图记「待看」
+        if (!IMWAIT.has(k)) IMWAIT.set(k, imHashSrc(src).catch(() => ({ err: 1 })).then((v) => { IMFP.set(k, v); IMWAIT.delete(k); imfpPersist(); return v; }));
+        return null;
+      }
+      const imgsOf = (q) => { const a = (Array.isArray(q.imgs) ? q.imgs : []).map((m) => m && m.src).filter(Boolean); if (!a.length && q.orig && q.orig.src && (q.useOrig || !String(q.stem || "").trim())) a.push(q.orig.src); return a; };
+      /* ---- 题目指纹（WeakMap 缓存，内容变了才重算） ---- */
+      const QFP = new WeakMap();
+      function qText(q) { return [q.stem, ...(Array.isArray(q.subs) ? q.subs.map((s) => s && s.stem) : [])].filter((x) => String(x || "").trim()).join("\n"); }
+      function fpOf(q) {
+        if (!q || typeof q !== "object") return null;
+        const srcs = imgsOf(q), opts = hasOpts(q.type) || (Array.isArray(q.opts) && q.opts.some(dHas)) ? (q.opts || []).filter(dHas) : [];
+        const key = [q.type, qText(q), opts.join("\u0001"), q.ans, srcs.map(imSigOf).join(",")].join("\u0002");
+        let f = QFP.get(q);
+        if (!f || f.key !== key) {
+          const t = texCanon(qText(q));
+          f = { key, t, g: bigrams(t), nums: (t.match(/\d+(?:\.\d+)?/g) || []).sort().join(","), o: opts.map(optCanon).filter(Boolean), ty: q.type || "", ns: subOf(q).length, srcs, im: null, ans: q.ans };
+          QFP.set(q, f);
+        }
+        if (!f.im) { const L = srcs.map(imFP); if (L.every(Boolean)) f.im = L; }
+        return f;
+      }
+      const fpWaitAll = () => (IMWAIT.size ? Promise.all([...IMWAIT.values()]) : null);
+      /* 后台预热：保存题目 / 载入后，空闲时把题库里所有图片的指纹算好 */
+      let FPT = 0;
+      function fpSoon() { clearTimeout(FPT); FPT = setTimeout(() => { try { (S.bank || []).forEach((q) => q && fpOf(q)); ((S.pend && S.pend.items) || []).forEach((it) => it && fpOf(it.q)); } catch (e) {} }, 400); }
+      /* ---- 两题比较 ---- */
+      function optCmp(A, B) {
+        if (!A.length && !B.length) return { st: "none", diff: 0 };
+        if (!A.length || !B.length) return { st: "diff", diff: Math.max(A.length, B.length) };
+        const T = DTH().opt, used = new Array(B.length).fill(false); let miss = 0;
+        A.forEach((a) => { let k = B.findIndex((b, j) => !used[j] && b === a);
+          if (k < 0 && a.length > 2) { let bs = 0; B.forEach((b, j) => { if (used[j] || b.length <= 2) return; const s = jaccard(bigrams(a), bigrams(b)); if (s >= T && s > bs) { bs = s; k = j; } }); }
+          if (k < 0) miss++; else used[k] = true; });
+        const diff = miss + Math.max(0, B.length - A.length);
+        return { st: diff ? "diff" : "same", diff };
+      }
+      // 多图：最优匹配（总汉明距最小，每张都配上，顺序无关）；6 张以内穷举，更多时贪心
+      function imMatch(A, B) {
+        const n = A.length, D = A.map((a) => B.map((b) => (a.h && b.h ? hamm(a.h, b.h) : a.blank && b.blank ? 0 : 99)));
+        let best = null;
+        if (n <= 6) { const p = [...Array(n).keys()], use = new Array(n).fill(false), cur = [];
+          (function rec(i, s) { if (best && s >= best.s) return; if (i === n) { best = { s, p: cur.slice() }; return; } for (let j = 0; j < n; j++) if (!use[j]) { use[j] = true; cur.push(j); rec(i + 1, s + D[i][j]); cur.pop(); use[j] = false; } })(0, 0); void p; }
+        else { const use = new Set(), pp = []; let s = 0; A.forEach((_, i) => { let bj = -1; B.forEach((_, j) => { if (!use.has(j) && (bj < 0 || D[i][j] < D[i][bj])) bj = j; }); use.add(bj); pp.push(bj); s += D[i][bj]; }); best = { s, p: pp }; }
+        return best.p.map((j, i) => ({ a: i, b: j, d: D[i][j] }));
+      }
+      const AIOV = new Map(); // AI 复判结果（本次打开有效）：图A签名|图B签名 → same / diff
+      function imgCmp(fa, fb) {
+        const na = fa.srcs.length, nb = fb.srcs.length;
+        if (!na && !nb) return { st: "none", pairs: [] };
+        if (na !== nb) return { st: "diff", pairs: [], cnt: true };
+        if (!fa.im || !fb.im) return { st: "maybe", pairs: [], wait: true };
+        const T = DTH(), pairs = imMatch(fa.im, fb.im).map((m) => {
+          const A = fa.im[m.a], B = fb.im[m.b], ov = AIOV.get(imSigOf(fa.srcs[m.a]) + "|" + imSigOf(fb.srcs[m.b]));
+          let st = A.err || B.err ? "maybe" : m.d <= T.hLo ? "same" : m.d >= T.hHi ? "diff" : "maybe";
+          // 宽高比差很多（如旋转 90°）不算相同
+          if (st === "same" && A.ar && B.ar && Math.max(A.ar / B.ar, B.ar / A.ar) > 1.8) st = "maybe";
+          if (ov) st = ov;
+          return { ...m, st, ai: !!ov };
+        });
+        const st = pairs.some((p) => p.st === "diff") ? "diff" : pairs.every((p) => p.st === "same") ? "same" : "maybe";
+        return { st, pairs };
+      }
+      function ansCmp(qa, qb, fa, fb) {
+        if (qa.ans === qb.ans) return String(qa.ans || "").trim() ? "same" : "";
+        const ca = String(qa.ans || "").trim(), cb = String(qb.ans || "").trim(); if (!ca || !cb) return "";
+        if (fa.o.length && fb.o.length) { const pick = (q, f) => { const L = (String(q.ans).toUpperCase().match(/[A-H]/g) || []).map((c) => optCanon((q.opts || []).filter(dHas)[c.charCodeAt(0) - 65] || "")).sort(); return L.join("\u0001"); }; return pick(qa, fa) === pick(qb, fb) ? "same" : "diff"; }
+        return stemSim(ca, cb) >= DTH().stem ? "same" : "diff";
+      }
+      function dupCmp(qa, qb, fa, fb) {
+        fa = fa || fpOf(qa); fb = fb || fpOf(qb); const T = DTH();
+        const sSim = !fa.t && !fb.t ? 1 : !fa.t || !fb.t ? 0 : fa.t === fb.t ? 1 : jaccard(fa.g, fb.g);
+        const stem = !fa.t && !fb.t ? "none" : sSim >= T.stem ? "same" : "diff";
+        const oc = optCmp(fa.o, fb.o), ic = imgCmp(fa, fb), opt = oc.st, img = ic.st;
+        let kind = null;
+        if (stem === "none") { if (img === "same" && opt !== "diff") kind = "dup"; else if (img === "maybe" && opt !== "diff") kind = "maybe"; else if (img === "same" && opt === "diff") kind = "optVar"; }
+        else if (stem === "same") {
+          if (opt !== "diff") kind = img === "same" || img === "none" ? "dup" : img === "diff" ? "varQ" : "maybe";
+          else kind = img === "same" || img === "none" ? "optVar" : img === "diff" ? "varQ" : "maybe";
+        } else if (img === "same") kind = "sameImg";
+        // 题干文字几乎一样、只是数字不同（比例 1:30 / 1:50、尺寸、年份）：不算重复，算同问法变式
+        const numDiff = stem === "same" && fa.nums !== fb.nums;
+        if (numDiff && kind === "dup") kind = "varQ";
+        return { kind, stem, sSim, numDiff, opt, optDiff: oc.diff, img, pairs: ic.pairs, wait: !!ic.wait, ans: ansCmp(qa, qb, fa, fb), type: (qa.type || "") === (qb.type || ""), ns: [fa.ns, fb.ns] };
+      }
+      const DUP_RANK = { dup: 0, maybe: 1, optVar: 2, varQ: 3, sameImg: 4 };
+      /* 一题对一组题：最该处理的那个（重复 > 待看 > 变式） */
+      function dupBest(q, pool) {
+        const f = fpOf(q); let best = null;
+        pool.forEach((p) => { if (!p || p === q || (p.id && p.id === q.id)) return; const g = fpOf(p);
+          if (f.t && g.t && f.t !== g.t) { const ra = f.g.size, rb = g.g.size; if (Math.min(ra, rb) / Math.max(ra, rb) < DTH().stem && !(f.srcs.length && g.srcs.length)) return; }
+          const r = dupCmp(q, p); if (!r.kind) return;
+          if (!best || DUP_RANK[r.kind] < DUP_RANK[best.r.kind] || (DUP_RANK[r.kind] === DUP_RANK[best.r.kind] && r.sSim > best.r.sSim)) best = { q: p, r, sim: r.sSim }; });
         return best;
       }
+      function dupFind(q, pool) { const b = dupBest(q, pool.map((p) => p.q || p)); return b && (b.r.kind === "dup" || b.r.kind === "maybe") ? b : null; }
+      /* ---- 全库查重：倒排（题干 bigram）+ 图片哈希两两比，只对候选对做完整比较 ---- */
+      const dupIgnKey = (a, b) => (a < b ? a + "|" + b : b + "|" + a);
+      const dupIgn = () => (Array.isArray(S.dupIgn) ? S.dupIgn : (S.dupIgn = []));
+      function dupScan(list) {
+        const t0 = performance.now(), Q = (list || S.bank).filter((q) => q && q.id), F = Q.map(fpOf), tF = performance.now(), T = DTH(), cand = new Map(), add = (i, j) => { if (i === j) return; const k = i < j ? i * 100000 + j : j * 100000 + i; cand.set(k, 1); };
+        const inv = new Map();
+        F.forEach((f, i) => { if (!f.t) return; f.g.forEach((b) => { let L = inv.get(b); if (!L) inv.set(b, (L = [])); L.push(i); }); });
+        F.forEach((f, i) => { if (!f.t) return; const c = new Map(); f.g.forEach((b) => inv.get(b).forEach((j) => { if (j > i) c.set(j, (c.get(j) || 0) + 1); }));
+          c.forEach((n, j) => { if (n / (f.g.size + F[j].g.size - n) >= T.stem || f.t === F[j].t) add(i, j); }); });
+        const t1 = performance.now();
+        // 图片：所有图两两算汉明距（1000 张约 50 万次位运算），距离小于「不同」阈值的题配成候选
+        const IM = []; F.forEach((f, i) => (f.im || []).forEach((m) => m && m.h && IM.push([i, m.h])));
+        for (let a = 0; a < IM.length; a++) for (let b = a + 1; b < IM.length; b++) if (IM[a][0] !== IM[b][0] && hamm(IM[a][1], IM[b][1]) < T.hHi) add(IM[a][0], IM[b][0]);
+        const t2 = performance.now();
+        const ign = new Set(dupIgn()), pairs = [];
+        cand.forEach((_, k) => { const i = Math.floor(k / 100000), j = k % 100000, a = Q[i], b = Q[j];
+          if (ign.has(dupIgnKey(a.id, b.id)) || (a.vg && a.vg === b.vg)) return;
+          const r = dupCmp(a, b, F[i], F[j]); if (r.kind) pairs.push({ a, b, r }); });
+        const t3 = performance.now();
+        // 重复题按并查集分组
+        const par = new Map(), fd = (x) => { while (par.get(x) !== x) { par.set(x, par.get(par.get(x))); x = par.get(x); } return x; };
+        pairs.filter((p) => p.r.kind === "dup").forEach((p) => { [p.a.id, p.b.id].forEach((x) => { if (!par.has(x)) par.set(x, x); }); par.set(fd(p.a.id), fd(p.b.id)); });
+        const grp = new Map(); par.forEach((_, x) => { const r = fd(x); if (!grp.has(r)) grp.set(r, []); grp.get(r).push(x); });
+        const byId = new Map(Q.map((q) => [q.id, q]));
+        const groups = [...grp.values()].map((ids) => ids.map((id) => byId.get(id)));
+        return { groups, maybe: pairs.filter((p) => p.r.kind === "maybe"), vars: pairs.filter((p) => ["varQ", "optVar", "sameImg"].includes(p.r.kind)).sort((x, y) => DUP_RANK[x.r.kind] - DUP_RANK[y.r.kind]),
+          n: Q.length, nCand: cand.size, tm: { fp: Math.round(tF - t0), idx: Math.round(t1 - tF), img: Math.round(t2 - t1), cls: Math.round(t3 - t2) }, nImg: IM.length, ms: Math.round(performance.now() - t0), waiting: F.filter((f) => f.srcs.length && !f.im).length };
+      }
+      /* ---- 变式组 / 合并 ---- */
+      const vgNew = () => "vg" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+      function vgJoin(qs) {
+        const L = qs.filter(Boolean), g = (L.find((q) => q.vg) || {}).vg || vgNew(), old = new Set(L.map((q) => q.vg).filter((x) => x && x !== g));
+        L.forEach((q) => (q.vg = g)); if (old.size) S.bank.forEach((q) => { if (q && old.has(q.vg)) q.vg = g; }); return g;
+      }
+      const vgMembers = (q) => (q && q.vg ? S.bank.filter((c) => c && c.vg === q.vg) : []);
+      function dupMerge(keep, drops) {
+        drops = drops.filter((d) => d && d !== keep && d.id !== keep.id); if (!drops.length) return 0;
+        const ids = new Set(drops.map((d) => d.id)), K = keep.id;
+        drops.forEach((d) => { ["kp", "chapter", "expl", "subject", "ans"].forEach((k) => { if (!String(keep[k] || "").trim() && String(d[k] || "").trim()) keep[k] = d[k]; });
+          if (d.vg && !keep.vg) keep.vg = d.vg; keep.alias = [...new Set([...(keep.alias || []), d.id, ...(d.alias || [])])]; });
+        const sw = (id) => (ids.has(id) ? K : id);
+        (S.papers || []).forEach((P) => { if (!P || !Array.isArray(P.items)) return;
+          const seen = new Set(); P.items = P.items.filter((it) => { if (!it) return false; if (ids.has(it.qid)) { if (P.secMap && P.secMap[it.qid] && !P.secMap[K]) P.secMap[K] = P.secMap[it.qid]; it.qid = K; } if (seen.has(it.qid)) return false; seen.add(it.qid); return true; });
+          if (P.variants && typeof P.variants.sig === "string") P.variants.sig = P.variants.sig.split(",").map(sw).join(); });
+        if (S.exam) ["obj", "subj"].forEach((k) => (S.exam[k] || []).forEach((r) => { if (r && ids.has(r.qid)) r.qid = K; }));
+        S.bank = S.bank.filter((q) => !(q && ids.has(q.id))); ids.forEach((id) => delete ZE[id]);
+        return drops.length;
+      }
+      /* ---- 对比面板：左右并排，题干、选项、每张图分别标 相同 / 不同 / 待看，相同的图叠放 ---- */
+      const DST = { same: ["相同", "x-dst-s"], diff: ["不同", "x-dst-d"], maybe: ["待看", "x-dst-m"], none: ["都没有", "x-dst-n"] };
+      const dTag = (st, extra) => `<span class="x-dst ${(DST[st] || DST.none)[1]}">${(DST[st] || DST.none)[0]}${extra ? " · " + esc(extra) : ""}</span>`;
+      function dupSide(q, imgs, lab) {
+        const opts = (q.opts || []).filter(dHas);
+        return `<div class="x-dupc-s"><p class="x-sub" style="margin:0 0 4px"><strong>${esc(lab)}</strong> · ${esc(q.type)} · ${esc(q.score)} 分${q.chapter ? " · " + esc(q.chapter) : ""}${q.vg ? ` · <span class="chip">变式组</span>` : ""}</p>
+          <div class="x-dupc-stem">${String(q.stem || "").trim() ? tex(mdCut(mdStrip(q.stem), 400)) : `<span class="x-sub">（无题干文字）</span>`}</div>
+          ${opts.length ? `<ol class="x-p-opts" style="margin:4px 0">${opts.map((o, i) => `<li>${LT(i)}. ${tex(o)}</li>`).join("")}</ol>` : ""}
+          ${String(q.ans || "").trim() ? `<p class="x-sub" style="margin:2px 0">答案：${tex(mdCut(String(q.ans), 80))}</p>` : ""}
+          ${imgs ? `<div class="x-dupc-ims">${imgs}</div>` : ""}</div>`;
+      }
+      function dupCmpHTML(qa, qb, r, labA, labB, k) {
+        const fa = fpOf(qa), fb = fpOf(qb), T = DTH(), canAI = !!(T.ai && AIKEY);
+        const imA = fa.srcs.map((s, i) => `<figure><img src="${esc(s)}" alt="${esc(labA)}图${i + 1}" /><figcaption>图${i + 1}</figcaption></figure>`).join("");
+        const imB = fb.srcs.map((s, i) => `<figure><img src="${esc(s)}" alt="${esc(labB)}图${i + 1}" /><figcaption>图${i + 1}</figcaption></figure>`).join("");
+        const ims = r.pairs.map((p, i) => `<div class="x-dupc-pr">${dTag(p.st, `汉明距 ${p.d >= 99 ? "–" : p.d}${p.ai ? "，AI 复判" : ""}`)} <span class="x-sub" style="margin:0">${esc(labA)} 图${p.a + 1} ↔ ${esc(labB)} 图${p.b + 1}</span>
+            ${p.st === "same" ? `<canvas class="x-dupov" data-ova="${esc(fa.srcs[p.a])}" data-ovb="${esc(fb.srcs[p.b])}" width="320" height="200" aria-label="叠放：黑色是${esc(labA)}，红色是${esc(labB)}"></canvas><small class="x-sub">叠放：黑 = ${esc(labA)}，红 = ${esc(labB)}，重合处为深色</small>` : ""}
+            ${p.st === "maybe" && canAI ? `<button type="button" class="x-btn" data-dupai="${k}|${i}">AI 复判这对图</button>` : ""}</div>`).join("");
+        const imgLine = r.img === "none" ? dTag("none") : r.pairs.length ? dTag(r.img) : dTag(r.img, r.wait ? "图片指纹计算中" : "图数不同 " + fa.srcs.length + " / " + fb.srcs.length);
+        return `<div class="x-dupc"><div class="x-dupc-k"><span>题干 ${dTag(r.numDiff ? "diff" : r.stem, r.stem === "none" ? "" : Math.round(r.sSim * 100) + "%" + (r.numDiff ? "，只是数字不同" : ""))}</span><span>选项 ${dTag(r.opt, r.opt === "diff" ? `${r.optDiff} 项不同` : "")}</span><span>图片 ${imgLine}</span>
+            <span class="x-sub" style="margin:0">辅助：答案${r.ans ? (r.ans === "same" ? "一致" : "不一致") : "–"} · 题型${r.type ? "相同" : "不同"} · 小题 ${r.ns[0]} / ${r.ns[1]}</span></div>
+          <div class="x-dupc-g">${dupSide(qa, imA, labA)}${dupSide(qb, imB, labB)}</div>${ims ? `<div class="x-dupc-ps">${ims}</div>` : ""}</div>`;
+      }
+      async function dupOverlays(root) {
+        for (const c of [...root.querySelectorAll("canvas.x-dupov:not([data-done])")]) {
+          c.dataset.done = 1; const [a, b] = await Promise.all([imLoad(c.dataset.ova), imLoad(c.dataset.ovb)]); const x = c.getContext && c.getContext("2d"); if (!a || !b || !x) continue;
+          const fa = IMFP.get(imSigOf(c.dataset.ova)), fb = IMFP.get(imSigOf(c.dataset.ovb)), ba = (fa && fa.bb) || [0, 0, 1, 1];
+          const arA = ((ba[2] - ba[0]) * a.naturalWidth) / Math.max(1, (ba[3] - ba[1]) * a.naturalHeight), W = c.width; c.height = Math.round(Math.max(120, Math.min(360, W / (arA || 1.6)))); const H = c.height;
+          x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+          // 两张图各自去白边后放进同一个框，二值化后上色：黑 = 左边的题，红 = 右边的题，重合处是深色
+          const draw = (im, f, red) => { const bb = (f && f.bb) || [0, 0, 1, 1], sx = bb[0] * im.naturalWidth, sy = bb[1] * im.naturalHeight, sw = (bb[2] - bb[0]) * im.naturalWidth, sh = (bb[3] - bb[1]) * im.naturalHeight;
+            const t = document.createElement("canvas"); t.width = W; t.height = H; const y = t.getContext("2d"); y.fillStyle = "#fff"; y.fillRect(0, 0, W, H); y.imageSmoothingQuality = "high"; y.drawImage(im, sx, sy, sw, sh, 4, 4, W - 8, H - 8);
+            const d = y.getImageData(0, 0, W, H), p = d.data;
+            for (let i = 0; i < p.length; i += 4) { const ink = (p[i] + p[i + 1] + p[i + 2]) / 3 < 170; if (red) { p[i] = 255; p[i + 1] = p[i + 2] = ink ? 40 : 255; } else { p[i] = p[i + 1] = p[i + 2] = ink ? 0 : 255; } } y.putImageData(d, 0, 0); return t; };
+          x.globalCompositeOperation = "multiply"; x.drawImage(draw(a, fa, false), 0, 0); x.drawImage(draw(b, fb, true), 0, 0); x.globalCompositeOperation = "source-over";
+        }
+      }
+      async function dupAI(srcA, srcB) {
+        const t = await chat(AIC.vis, [{ type: "text", text: "两张图都是试题配图。判断它们是不是同一张图：只是缩放、重新扫描、轻微裁切、深浅不同算同一张；镜像、旋转、线条或尺寸标注有任何不同都算不同。只输出 JSON：{\"same\":true或false,\"reason\":\"20字内\"}" }, { type: "image_url", image_url: { url: srcA } }, { type: "image_url", image_url: { url: srcB } }], 0);
+        const j = firstJSON(t) || {}; return { same: j.same === true || j.same === "true", reason: String(j.reason || "") };
+      }
+      async function dupAIPair(qa, qb, p) {
+        const fa = fpOf(qa), fb = fpOf(qb), a = fa.srcs[p.a], b = fb.srcs[p.b];
+        try { const r = await dupAI(a, b); AIOV.set(imSigOf(a) + "|" + imSigOf(b), r.same ? "same" : "diff"); toast(`AI 复判：${r.same ? "同一张图" : "不是同一张图"}${r.reason ? "（" + r.reason + "）" : ""}`); }
+        catch (e) { toast("AI 复判失败：" + String((e && e.message) || e).slice(0, 80)); }
+      }
+      /* ---- 入库查重（待审核「通过」时）：既比题库，也比同一批里排在前面的题 ---- */
       function rqPass(ids) {
         const its = ids.map(rqIt).filter(Boolean); if (!its.length) return;
-        const pool = S.bank.filter((q) => q && q.id).map((q) => ({ q, g: bigrams(dupNorm(q.stem)) })), D = [];
-        its.forEach((it) => { const m = dupFind(it.q, pool); if (m) D.push({ id: it.id, m, act: "skip" }); });
+        const bank = S.bank.filter((q) => q && q.id);
+        [...bank, ...its.map((it) => it.q)].forEach(fpOf);
+        const w = fpWaitAll(); if (w) { toast("正在计算图片指纹，稍等…"); return w.then(() => rqPass(ids)); }
+        const D = [];
+        its.forEach((it, i) => {
+          const m1 = dupBest(it.q, bank), prev = its.slice(0, i).filter((x) => !D.some((d) => d.id === x.id && d.act === "skip")).map((x) => x.q), m2 = dupBest(it.q, prev);
+          let m = m1; if (m2 && (!m1 || DUP_RANK[m2.r.kind] < DUP_RANK[m1.r.kind])) m = { ...m2, batch: its.find((x) => x.q === m2.q).id };
+          if (m) D.push({ id: it.id, m, act: m.r.kind === "dup" ? "skip" : "add" });
+        });
         if (!D.length) return rqCommit(its, {});
         RQDUP = { ids: its.map((x) => x.id), D }; rqDupDlg();
       }
+      const RQA = { skip: "跳过（用已有题）", add: "仍入库", over: "覆盖已有题", vg: "归入变式组" };
       function rqDupDlg() {
         let d = $("#rqDlg"); if (!d) { d = document.createElement("dialog"); d.id = "rqDlg"; d.className = "x-dlg x-rq-dlg"; d.setAttribute("aria-labelledby", "rqDlgH"); document.body.appendChild(d); }
-        const R = RQDUP, cut = (q) => tex(mdCut(mdStrip(q.stem), 90)) || `<span class="x-sub">（无题干文字）</span>`, A = { skip: "跳过（用已有题）", add: "仍入库", over: "覆盖已有题" };
-        d.innerHTML = `<button type="button" class="x-btn x-dlg-x" data-dlgx>取消</button><h3 id="rqDlgH">发现 ${R.D.length} 道相似题</h3>
-          <p class="x-sub" style="margin:0 0 10px">按题干文字相似度（≥${DUP_T * 100}%）比对题库。跳过：不新建，同批试卷改用已有题；仍入库：作为新题；覆盖：用新内容替换已有题（编号不变，试卷引用不受影响）。其余 ${R.ids.length - R.D.length} 题直接入库。</p>
-          <div class="x-row" style="margin-bottom:8px"><span class="x-sub" style="margin:0">全部设为</span>${Object.entries(A).map(([k, l]) => `<button type="button" class="x-btn" data-dupall="${k}">${l}</button>`).join("")}</div>
-          <div class="x-tw" style="max-height:52vh;overflow:auto"><table class="x-t x-dup"><thead><tr><th>待入库</th><th>题库里相似的题</th><th>相似度</th><th>处理</th></tr></thead><tbody>
-          ${R.D.map((x, k) => { const it = rqIt(x.id); return `<tr><td>${it ? `<small class="x-sub">${esc(it.q.type)} · ${esc(it.q.score)} 分</small><br>${cut(it.q)}` : ""}</td><td><small class="x-sub">${esc(x.m.q.type)} · ${esc(x.m.q.score)} 分${x.m.q.chapter ? " · " + esc(x.m.q.chapter) : ""}</small><br>${cut(x.m.q)}</td><td class="n">${Math.round(x.m.sim * 100)}%</td>
-            <td><select class="x-in" data-dup="${k}" aria-label="第${k + 1}道相似题怎么处理">${Object.entries(A).map(([v, l]) => `<option value="${v}" ${x.act === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>`; }).join("")}</tbody></table></div>
+        const R = RQDUP, cut = (q) => tex(mdCut(mdStrip(q.stem), 90)) || `<span class="x-sub">（无题干文字${imgsOf(q).length ? "，" + imgsOf(q).length + " 张图" : ""}）</span>`;
+        const nk = (k) => R.D.filter((x) => x.m.r.kind === k).length, sum = Object.keys(DUP_K).filter(nk).map((k) => `${DUP_K[k]} ${nk(k)}`).join("、");
+        d.innerHTML = `<button type="button" class="x-btn x-dlg-x" data-dlgx>取消</button><h3 id="rqDlgH">查重：${R.D.length} 道题和已有题有关（${sum}）</h3>
+          <p class="x-sub" style="margin:0 0 10px">比题干（≥${Math.round(DTH().stem * 100)}% 算相同）、选项（与顺序无关）和每张图（汉明距 ≤${DTH().hLo} 相同、≥${DTH().hHi} 不同、中间待看），既比题库也比这一批里前面的题。跳过：不新建，同批试卷改用已有题；仍入库：作为新题；覆盖：用新内容替换已有题（编号不变）；归入变式组：作为新题，和对方标成同一变式组（组卷「换一题」优先在组里换）。其余 ${R.ids.length - R.D.length} 题直接入库。</p>
+          <div class="x-row" style="margin-bottom:8px"><span class="x-sub" style="margin:0">全部设为</span>${Object.entries(RQA).map(([k, l]) => `<button type="button" class="x-btn" data-dupall="${k}">${l}</button>`).join("")}</div>
+          <div class="x-tw" style="max-height:56vh;overflow:auto"><table class="x-t x-dup"><thead><tr><th>待入库</th><th>相关的题</th><th>判定</th><th>处理</th></tr></thead><tbody>
+          ${R.D.map((x, k) => { const it = rqIt(x.id), r = x.m.r, src = x.m.batch ? "同一批" : "题库";
+            return `<tr><td>${it ? `<small class="x-sub">${esc(it.q.type)} · ${esc(it.q.score)} 分</small><br>${cut(it.q)}` : ""}</td><td><small class="x-sub">${src} · ${esc(x.m.q.type)} · ${esc(x.m.q.score)} 分${x.m.q.chapter ? " · " + esc(x.m.q.chapter) : ""}</small><br>${cut(x.m.q)}</td>
+            <td><span class="x-dupk x-dupk-${r.kind}">${DUP_K[r.kind]}</span><br><small class="x-sub">题干 ${r.stem === "none" ? "–" : Math.round(r.sSim * 100) + "%"} · 选项${(DST[r.opt] || DST.none)[0]} · 图${(DST[r.img] || DST.none)[0]}</small><br><button type="button" class="x-btn" data-dupcmp="${k}" aria-expanded="${x.open ? "true" : "false"}">${x.open ? "收起对比" : "对比"}</button></td>
+            <td><select class="x-in" data-dup="${k}" aria-label="第${k + 1}道怎么处理">${Object.entries(RQA).filter(([v]) => !(v === "over" && x.m.batch)).map(([v, l]) => `<option value="${v}" ${x.act === v ? "selected" : ""}>${l}</option>`).join("")}</select></td></tr>
+            ${x.open && it ? `<tr><td colspan="4">${dupCmpHTML(it.q, x.m.q, r, "待入库", src === "题库" ? "题库" : "同批", k)}</td></tr>` : ""}`; }).join("")}</tbody></table></div>
           <div class="x-row" style="margin-top:12px"><button type="button" class="x-btn x-btn--p" id="rqDupOk">确定入库</button><button type="button" class="x-btn" data-dlgx>取消</button></div>`;
         d.onchange = (e) => { const k = e.target.dataset.dup; if (k != null && R.D[+k]) R.D[+k].act = e.target.value; };
-        d.onclick = (e) => { const b = e.target.closest("[data-dupall]"); if (b) { R.D.forEach((x) => (x.act = b.dataset.dupall)); d.querySelectorAll("[data-dup]").forEach((s) => (s.value = b.dataset.dupall)); }
+        d.onclick = async (e) => { const b = e.target.closest("[data-dupall]"); if (b) { R.D.forEach((x) => (x.act = b.dataset.dupall === "over" && x.m.batch ? "skip" : b.dataset.dupall)); d.querySelectorAll("[data-dup]").forEach((s, i) => (s.value = R.D[i].act)); }
+          const c = e.target.closest("[data-dupcmp]"); if (c) { const x = R.D[+c.dataset.dupcmp]; x.open = !x.open; rqDupDlg(); return; }
+          const ai = e.target.closest("[data-dupai]"); if (ai) { const [k, i] = ai.dataset.dupai.split("|").map(Number), x = R.D[k], it = rqIt(x.id); ai.disabled = true; await dupAIPair(it.q, x.m.q, x.m.r.pairs[i]); x.m.r = dupCmp(it.q, x.m.q); rqDupDlg(); return; }
           if (e.target.closest("#rqDupOk")) { const acts = Object.fromEntries(R.D.map((x) => [x.id, x])); d.close(); rqCommit(R.ids.map(rqIt).filter(Boolean), acts); } };
         if (!d.open) d.showModal();
+        dupOverlays(d);
       }
       function rqFinal(q0) {
         const q = fixQ(JSON.parse(JSON.stringify(q0))); delete q._rq;
@@ -1960,21 +2301,83 @@
         return normImgs(q);
       }
       function rqCommit(its, acts) {
-        const c = { add: 0, skip: 0, over: 0 }, papers = new Set();
+        const c = { add: 0, skip: 0, over: 0, vg: 0 }, papers = new Set(), ref0 = {};
         its.forEach((it) => {
           const q = rqFinal(it.q), d = acts[it.id], b = it.batch && S.pend.batches[it.batch]; let ref = q.id;
-          if (d && d.act === "skip" && S.bank.some((x) => x && x.id === d.m.q.id)) { ref = d.m.q.id; c.skip++; }
-          else if (d && d.act === "over" && S.bank.some((x) => x && x.id === d.m.q.id)) { const k = S.bank.findIndex((x) => x && x.id === d.m.q.id), old = S.bank[k];
-            S.bank[k] = { ...old, ...q, id: old.id, kp: q.kp || old.kp || "", chapter: q.chapter || old.chapter || "", subject: q.subject || old.subject || "" }; ref = old.id; c.over++; }
-          else { while (S.bank.some((x) => x && x.id === q.id)) q.id = qid(); ref = q.id; S.bank.push(q); c.add++; }
+          const tgt = d && (d.m.batch ? S.bank.find((x) => x && x.id === ref0[d.m.batch]) : S.bank.find((x) => x && x.id === d.m.q.id));
+          if (d && d.act === "skip" && tgt) { ref = tgt.id; c.skip++; }
+          else if (d && d.act === "over" && tgt && !d.m.batch) { const k = S.bank.indexOf(tgt), old = S.bank[k];
+            S.bank[k] = { ...old, ...q, id: old.id, kp: q.kp || old.kp || "", chapter: q.chapter || old.chapter || "", subject: q.subject || old.subject || "", ...(old.vg ? { vg: old.vg } : {}), ...(old.alias ? { alias: old.alias } : {}) }; ref = old.id; c.over++; }
+          else { while (S.bank.some((x) => x && x.id === q.id)) q.id = qid(); ref = q.id; S.bank.push(q); if (d && d.act === "vg" && tgt) { vgJoin([tgt, q]); c.vg++; } else c.add++; }
+          ref0[it.id] = ref;
           if (b && b.xp) { let P = S.papers.find((p) => p && p.id === b.paperId);
             if (!P) { P = newPaper({ name: b.name || "上传试卷", subject: q.subject || (S.exam && S.exam.subject) || "", keepNo: true }); S.papers.push(P); b.paperId = P.id; }
             if (!P.items.some((x) => x.qid === ref)) P.items.push({ qid: ref, score: +q.score || 0, no: +it.no || P.items.length + 1 }); papers.add(P.name); }
           S.pend.items = S.pend.items.filter((x) => x !== it);
         });
         pendGC(); RQDUP = null;
-        toast(`入库 ${c.add} 题${c.over ? `，覆盖 ${c.over} 题` : ""}${c.skip ? `，跳过 ${c.skip} 道相似题` : ""}${papers.size ? `；已写入试卷「${[...papers].join("」「")}」` : ""}`);
+        toast(`入库 ${c.add + c.vg} 题${c.vg ? `（${c.vg} 题归入变式组）` : ""}${c.over ? `，覆盖 ${c.over} 题` : ""}${c.skip ? `，跳过 ${c.skip} 道重复题` : ""}${papers.size ? `；已写入试卷「${[...papers].join("」「")}」` : ""}`);
         render();
+      }
+      /* ---- 题库「全库查重」：分组列出，可合并（保留一道）、标成变式组、忽略 ---- */
+      let DSCAN = null;
+      async function dupScanDlg(re) {
+        let d = $("#dupDlg"); if (!d) { d = document.createElement("dialog"); d.id = "dupDlg"; d.className = "x-dlg x-rq-dlg"; d.setAttribute("aria-labelledby", "dupDlgH"); document.body.appendChild(d); }
+        if (!re) { DSCAN = { open: {}, keep: {} }; d.innerHTML = `<h3 id="dupDlgH">全库查重</h3><p id="dupProg">正在计算图片指纹…</p>`; if (!d.open) d.showModal();
+          S.bank.forEach((q) => q && fpOf(q)); const tot = IMWAIT.size; let iv = 0;
+          if (tot) { iv = setInterval(() => { const p = $("#dupProg"); if (p) p.textContent = `正在计算图片指纹 ${tot - IMWAIT.size} / ${tot}（只算一次，之后存在本机）`; }, 300); await fpWaitAll(); S.bank.forEach((q) => q && fpOf(q)); clearInterval(iv); } }
+        const R = dupScan(), L = (q) => `<small class="x-sub">${esc(q.type)} · ${esc(q.score)} 分${q.chapter ? " · " + esc(q.chapter) : ""}${q.kp ? " · " + esc(q.kp) : ""}${pRefN(q.id) ? ` · 在 ${pRefN(q.id)} 份试卷里` : ""}</small><br>${tex(mdCut(mdStrip(q.stem), 100)) || `<span class="x-sub">（无题干文字，${imgsOf(q).length} 张图）</span>`}`;
+        DSCAN.R = R;
+        const grp = R.groups.map((G, gi) => { const kp = DSCAN.keep[gi] || G.slice().sort((a, b) => pRefN(b.id) - pRefN(a.id))[0].id; DSCAN.keep[gi] = kp; const kq = G.find((q) => q.id === kp) || G[0];
+          return `<div class="x-panel x-dupg"><div class="x-row"><span class="x-dupk x-dupk-dup">重复题</span><strong>${G.length} 道</strong><span class="x-sub" style="margin:0">选一道保留，其余合并进它（试卷里的引用改到保留的题）</span></div>
+            ${G.map((q) => `<label class="x-dupg-i"><input type="radio" name="dk${gi}" data-dkeep="${gi}" value="${esc(q.id)}" ${q.id === kp ? "checked" : ""} /><div>${L(q)}</div></label>`).join("")}
+            <div class="x-row"><button type="button" class="x-btn x-btn--p" data-dsa="merge" data-g="${gi}">合并，保留选中的</button><button type="button" class="x-btn" data-dsa="vgg" data-g="${gi}">标成变式组</button><button type="button" class="x-btn" data-dsa="igng" data-g="${gi}">不是重复，忽略</button><button type="button" class="x-btn" data-dsa="cmpg" data-g="${gi}">${DSCAN.open["g" + gi] ? "收起对比" : "对比"}</button></div>
+            ${DSCAN.open["g" + gi] ? G.filter((q) => q !== kq).map((q, j) => dupCmpHTML(kq, q, dupCmp(kq, q), "保留", "并入", "g" + gi + "-" + j)).join("") : ""}</div>`; }).join("");
+        const pr = (P, key, kind) => P.map((p, i) => `<div class="x-panel x-dupg"><div class="x-row"><span class="x-dupk x-dupk-${p.r.kind}">${DUP_K[p.r.kind]}</span><span class="x-sub" style="margin:0">题干 ${p.r.stem === "none" ? "–" : Math.round(p.r.sSim * 100) + "%"} · 选项${(DST[p.r.opt] || DST.none)[0]} · 图${(DST[p.r.img] || DST.none)[0]}</span></div>
+            <div class="x-dupc-g"><div>${L(p.a)}</div><div>${L(p.b)}</div></div>
+            <div class="x-row">${kind === "maybe" ? `<button type="button" class="x-btn x-btn--p" data-dsa="mergeA" data-k="${key}" data-i="${i}">是重复，保留左边</button><button type="button" class="x-btn" data-dsa="mergeB" data-k="${key}" data-i="${i}">是重复，保留右边</button>` : ""}<button type="button" class="x-btn" data-dsa="vgp" data-k="${key}" data-i="${i}">标成变式组</button><button type="button" class="x-btn" data-dsa="ignp" data-k="${key}" data-i="${i}">忽略</button><button type="button" class="x-btn" data-dsa="cmpp" data-k="${key}" data-i="${i}">${DSCAN.open[key + i] ? "收起对比" : "对比"}</button></div>
+            ${DSCAN.open[key + i] ? dupCmpHTML(p.a, p.b, p.r, "左", "右", key + "-" + i) : ""}</div>`).join("");
+        const T = DTH();
+        d.innerHTML = `<button type="button" class="x-btn x-dlg-x" data-dlgx>关闭</button><h3 id="dupDlgH">全库查重：${R.n} 道题</h3>
+          <p class="x-sub" style="margin:0 0 8px">用时 ${R.ms} 毫秒（候选 ${R.nCand} 对，图片 ${R.nImg} 张）。阈值：题干 ≥${Math.round(T.stem * 100)}% 相同；图片汉明距 ≤${T.hLo} 相同、≥${T.hHi} 不同、中间待人工看（在「考试设置 → 风险规则与阈值 → 题库查重」里改）。镜像、旋转 90° 的图算不同的图。${R.waiting ? `<br><span class="x-low">${R.waiting} 道题的图片没算出指纹（图片坏了或读不出），这些题只按文字比。</span>` : ""}</p>
+          <div style="max-height:64vh;overflow:auto">
+          <h4 class="x-h4">重复题（${R.groups.length} 组）</h4>${grp || `<p class="x-sub">没有重复题。</p>`}
+          <h4 class="x-h4">待人工看（${R.maybe.length} 对）</h4>${pr(R.maybe, "m", "maybe") || `<p class="x-sub">没有。</p>`}
+          <h4 class="x-h4">变式（不同题，${R.vars.length} 对）</h4><p class="x-sub" style="margin:0 0 6px">同问法变式：题干相同、图不同；选项变式：题干和图相同、选项不同；同图不同问：图相同、题干不同。标成变式组后，组卷「换一题」优先在组里换，同一张卷里同时出现时会提醒。</p>${pr(R.vars, "v", "var") || `<p class="x-sub">没有。</p>`}
+          </div><div class="x-row" style="margin-top:10px"><button type="button" class="x-btn x-btn--p" data-dlgx>完成</button>${dupIgn().length ? `<button type="button" class="x-btn" data-dsa="ignclr">清空忽略记录（${dupIgn().length} 对）</button>` : ""}</div>`;
+        d.onchange = (e) => { const g = e.target.dataset.dkeep; if (g != null) DSCAN.keep[g] = e.target.value; };
+        d.onclick = async (e) => {
+          if (e.target.closest("[data-dlgx]")) { d.close(); render(); return; }
+          const ai = e.target.closest("[data-dupai]");
+          if (ai) { if (ai.disabled) return; ai.disabled = true;
+            const [key, i] = ai.dataset.dupai.split("|"), m = /^([mv])-(\d+)$/.exec(key), g = /^g(\d+)-(\d+)$/.exec(key), R2 = DSCAN.R;
+            let qa, qb; if (m) { const p = (m[1] === "m" ? R2.maybe : R2.vars)[+m[2]]; qa = p.a; qb = p.b; } else if (g) { const G = R2.groups[+g[1]], kq = G.find((q) => q.id === DSCAN.keep[+g[1]]) || G[0]; qa = kq; qb = G.filter((q) => q !== kq)[+g[2]]; }
+            if (qa && qb) { await dupAIPair(qa, qb, dupCmp(qa, qb).pairs[+i]); dupScanDlg(true); } return; }
+          const b = e.target.closest("[data-dsa]"); if (!b) return; const a = b.dataset.dsa, R2 = DSCAN.R, gi = +b.dataset.g, P = b.dataset.k === "m" ? R2.maybe : R2.vars, p = P && P[+b.dataset.i];
+          if (a === "merge") { const G = R2.groups[gi], kq = G.find((q) => q.id === DSCAN.keep[gi]) || G[0]; if (!confirm(`保留 1 道，合并掉 ${G.length - 1} 道？试卷里的引用会改到保留的题。`)) return; const n = dupMerge(kq, G); toast(`已合并 ${n} 道重复题`); DSCAN.keep = {}; DSCAN.open = {}; }
+          else if (a === "vgg") { vgJoin(R2.groups[gi]); toast("已标成变式组"); DSCAN.keep = {}; DSCAN.open = {}; }
+          else if (a === "igng") { const G = R2.groups[gi]; G.forEach((x, i) => G.slice(i + 1).forEach((y) => dupIgn().push(dupIgnKey(x.id, y.id)))); DSCAN.keep = {}; DSCAN.open = {}; }
+          else if (a === "cmpg") { DSCAN.open["g" + gi] = !DSCAN.open["g" + gi]; }
+          else if (a === "mergeA" || a === "mergeB") { if (!p) return; const [k, x] = a === "mergeA" ? [p.a, p.b] : [p.b, p.a]; dupMerge(k, [x]); toast("已合并"); DSCAN.open = {}; }
+          else if (a === "vgp") { if (p) vgJoin([p.a, p.b]); toast("已标成变式组"); DSCAN.open = {}; }
+          else if (a === "ignp") { if (p) dupIgn().push(dupIgnKey(p.a.id, p.b.id)); DSCAN.open = {}; }
+          else if (a === "cmpp") { DSCAN.open[b.dataset.k + b.dataset.i] = !DSCAN.open[b.dataset.k + b.dataset.i]; }
+          else if (a === "ignclr") { S.dupIgn = []; }
+          dupScanDlg(true);
+        };
+        dupOverlays(d);
+      }
+      const pRefN = (id) => (S.papers || []).filter((P) => P && Array.isArray(P.items) && P.items.some((it) => it && it.qid === id)).length;
+      /* ---- 组卷：同一张卷里的重复 / 变式提醒 ---- */
+      function zDupWarn(P) {
+        const its = (P.items || []).filter(Boolean), qs = its.map((it) => pQ(it)), no = zNoMap(P), out = [];
+        for (let i = 0; i < qs.length; i++) for (let j = i + 1; j < qs.length; j++) {
+          const a = qs[i], b = qs[j]; if (!a || !b) continue;
+          let k = null; try { const r = dupCmp(a, b); k = r.kind === "maybe" ? null : r.kind; } catch (e) {}
+          if (!k && a.vg && a.vg === b.vg) k = "vg";
+          if (k) out.push(`第 ${no.get(its[i])} 题与第 ${no.get(its[j])} 题：${k === "vg" ? "同一变式组" : DUP_K[k]}`);
+        }
+        return out;
       }
 
       /* 批量打标签：题库列表多选，一次设置知识点 / 难度 / 章节 / 题型（留空的不改） */
@@ -2037,7 +2440,7 @@
           </div><div class="x-zq-pv" data-zpv="${esc(id)}" aria-label="修改预览">${zqView(d)}</div></div>` };
       }
       const newPaper = (o = {}) => ({ id: qid(), name: "未命名试卷", subject: (S.exam && S.exam.subject) || "", dur: 120, names: {}, items: [], rules: [{ type: "单选", n: 10, pts: 1, diff: "不限", kp: "" }], ...layDef(), ...o });
-      const qOf = (id) => S.bank.find((q) => q.id === id);
+      const qOf = (id) => S.bank.find((q) => q.id === id) || (id ? S.bank.find((q) => q && Array.isArray(q.alias) && q.alias.includes(id)) : undefined);
       const tIdx = (t) => { const i = Q_T.indexOf(t); return i < 0 ? 99 : i; };
       const pTotal = (P) => P.items.reduce((a, it) => a + (+it.score || 0), 0);
       // 题库里没有的题不丢：用试卷里内联的题目，标「仅在试卷中」
@@ -2207,7 +2610,10 @@
       // 换一题：同题型 + 同知识点（没有再同章节）+ 难度相同或差一档，不在本卷中；题干没有知识点和章节时只按题型
       function zSwapPick(P, it) {
         const q = pQ(it), inP = new Set(P.items.map((x) => x.qid)), ks = zKps(q.kp), ch = String(q.chapter || "").trim(), di = DIFF.indexOf(q.diff);
-        const pool = S.bank.filter((c) => c && c.id !== q.id && !inP.has(c.id) && c.type === q.type && (!P.subject || !c.subject || c.subject === P.subject));
+        const pvg = new Set(P.items.filter((x) => x && x !== it).map((x) => pQ(x).vg).filter(Boolean));
+        const pool0 = S.bank.filter((c) => c && c.id !== q.id && !inP.has(c.id) && c.type === q.type && (!P.subject || !c.subject || c.subject === P.subject));
+        if (q.vg) { const V = pool0.filter((c) => c.vg === q.vg); if (V.length) return { q: V[Math.floor(Math.random() * V.length)], why: "变式组", n: V.length }; }
+        const pool = pool0.filter((c) => !c.vg || !pvg.has(c.vg));
         const tiers = [];
         if (ks.length) tiers.push(["知识点", pool.filter((c) => zKps(c.kp).some((k) => ks.includes(k)))]);
         if (ch) tiers.push(["章节", pool.filter((c) => String(c.chapter || "").trim() === ch)]);
@@ -2265,7 +2671,12 @@
         const s = zStats(P), d = s.tg != null ? s.total - s.tg : 0, pc = (x) => (s.total ? `（${Math.round((x / s.total) * 100)}%）` : "");
         return `<div class="x-row"><strong>共 <b>${s.n}</b> 题</strong><strong class="${s.bad ? "x-zst-bad" : ""}" data-zst-total>总分 <b>${fmt(s.total)}</b> 分${s.bad ? `（目标 ${fmt(s.tg)} 分，${d > 0 ? "多" : "差"} ${fmt(Math.abs(d))} 分）` : s.tg != null ? " ✓" : ""}</strong><label>目标总分 <input class="x-in" type="number" min="0" step="0.5" data-zf="target" value="${esc(s.tg ?? "")}" placeholder="不设" style="width:84px" aria-label="目标总分" /></label></div>
           <div class="x-zst-l"><span class="x-zst-k">题型</span>${s.types.map((t) => `<span>${esc(t)} <b>${s.by[t][0]}</b> 题 / <b>${fmt(s.by[t][1])}</b> 分</span>`).join("") || `<span class="x-sub" style="margin:0">–</span>`}</div>
-          <div class="x-zst-l"><span class="x-zst-k">难度</span>${["易", "中", "难", "未标"].filter((k) => k !== "未标" || s.df[k][0]).map((k) => `<span>${k} <b>${s.df[k][0]}</b> 题 / ${fmt(s.df[k][1])} 分${pc(s.df[k][1])}</span>`).join("")}<span class="x-zst-k">知识点</span><span>覆盖 <b>${s.kp}</b> 个${s.ch ? `，章节 ${s.ch} 个` : ""}</span></div>`;
+          <div class="x-zst-l"><span class="x-zst-k">难度</span>${["易", "中", "难", "未标"].filter((k) => k !== "未标" || s.df[k][0]).map((k) => `<span>${k} <b>${s.df[k][0]}</b> 题 / ${fmt(s.df[k][1])} 分${pc(s.df[k][1])}</span>`).join("")}<span class="x-zst-k">知识点</span><span>覆盖 <b>${s.kp}</b> 个${s.ch ? `，章节 ${s.ch} 个` : ""}</span></div>${zDupLine(P)}`;
+      }
+      function zDupLine(P) {
+        let w = []; try { w = zDupWarn(P); } catch (e) { return ""; }
+        const wt = fpWaitAll(); if (wt && !P._dupW) { P._dupW = 1; wt.then(() => { delete P._dupW; zStatUpd(P); }); }
+        return w.length ? `<div class="x-zst-l x-zst-dup" role="alert"><span class="x-zst-k">查重</span>${w.slice(0, 8).map((x) => `<span>${esc(x)}</span>`).join("")}${w.length > 8 ? `<span>…共 ${w.length} 处</span>` : ""}</div>` : "";
       }
       function zStatUpd(P) {
         const el = $("#zjStat"); if (el && !el.contains(document.activeElement)) el.innerHTML = zStatHTML(P);

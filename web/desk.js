@@ -202,6 +202,7 @@
         <button class="x-btn" type="button" data-dk="root">数据目录</button>
         <button class="x-btn" type="button" data-dk="share">共享模式（局域网）· 下一版</button>
         <button class="x-btn" type="button" data-dk="feishu">飞书同步 · 下一版</button>
+        <button class="x-btn" type="button" data-dk="upd">检查更新</button>
         <button class="x-btn" type="button" data-dk="about">关于桌面版</button>
       </div></details>`;
     bar.appendChild(w);
@@ -224,7 +225,8 @@
     if (k === "root") return rootDlg(false);
     if (k === "share") return nextDlg("共享模式（局域网）", "下一版提供：在一台电脑上开阅卷，同一 Wi-Fi 下的同事电脑和手机用浏览器打开这台电脑给出的地址，就能一起复核、改分，手机拍答卷直接传到这台电脑的数据目录。数据始终只在这台电脑上。");
     if (k === "feishu") return nextDlg("飞书同步", "下一版提供：把题库、试卷、学生名单、成绩、讲解同步到飞书多维表格（沿用妙搭版的 8 张表和云文档），本校老师在飞书里也能看；答卷原图默认不上传。现在可以先用「导出考试包」在电脑之间传整场考试。");
-    if (k === "about") return openDlg(`<h3>关于桌面版</h3><p>AI阅卷系统 · 桌面预览版 v${h(D.info.version)}（第一版，供预览试用）。</p>
+    if (k === "upd") return updCheck(true);
+    if (k === "about") return openDlg(`<h3>关于桌面版</h3><p>AI阅卷系统 · 桌面预览版 v${h(D.info.version)}（预览试用）。启动时会检查新版本，也可以在「更多 → 检查更新」里手动查。</p>
       <p class="x-sub">数据目录：<code>${h(D.root)}</code><br>当前考试文件夹：<code>${h(D.exam)}</code></p>
       <p class="x-sub">.doc 旧版 Word 转换：${D.info.soffice ? "已找到 LibreOffice" : "没找到 LibreOffice，会试 Word / WPS；都没有时请另存为 .docx"}。</p>
       <div class="x-row"><button class="x-btn x-btn--p" type="button" data-x>关闭</button></div>`).querySelector("[data-x]").onclick = closeDlg;
@@ -673,9 +675,80 @@
         if (D.info.selftest === "2x") await window.__deskBeforeExit();
         return;
       }
+      // 自动更新：upd = 只读版本清单（CI 发版后马上读，应等于当前版本）；updi = 旧版读到新版 → 下载、核对 SHA-256 → 静默安装（CI 端到端）
+      if (phase === "upd" || phase === "updi") {
+        let r = null;
+        try { r = await inv("update_check"); ok(!!r.latest, "读到版本清单", { cur: r.current, latest: r.latest, src: r.source, portable: r.portable }); } catch (e) { ok(false, "读版本清单", String(e)); }
+        if (r) ok(r.assetOk, "清单里的下载地址和 SHA-256 格式正确");
+        if (r && phase === "upd") ok(r.latest === r.current && !r.newer, "清单版本 = 当前版本（不提示更新）", r.latest + " / " + r.current);
+        if (r && phase === "updi") {
+          ok(r.newer, "旧版发现新版本", r.current + " → " + r.latest);
+          if (r.newer) {
+            try { const path = await inv("update_download"); const pg = await inv("update_progress"); ok(pg.phase === "done" && pg.got > 1048576, "下载完成并通过 SHA-256 校验", { path, bytes: pg.got }); R.info.path = path;
+              await writeText(`_selftest/p${phase}.json`, JSON.stringify(R, null, 1));
+              await inv("update_run", { path, silent: true }); await window.__deskBeforeExit(); return;
+            } catch (e) { ok(false, "下载 / 校验", String(e)); }
+          }
+        }
+        await writeText(`_selftest/p${phase}.json`, JSON.stringify(R, null, 1));
+        await window.__deskBeforeExit(); return;
+      }
     } catch (e) { R.fail.push("异常 " + String((e && e.stack) || e)); }
     await writeText(`_selftest/p${phase}.json`, JSON.stringify(R, null, 1)).catch(() => {});
   }
+
+  /* ---------- 自动更新（v0.2.0 起）：照乐乐桌宠的做法读 GitHub 上的版本清单自己比版本号；下载、SHA-256 校验、打开安装包都在程序（Rust）里做 ---------- */
+  const UPD = { info: null, busy: false };
+  const mdLite = (t) => { let o = "", inL = false; String(t || "").split(/\r?\n/).forEach((l) => { const m = /^\s*[-*]\s+(.*)$/.exec(l); if (m) { if (!inL) { o += "<ul>"; inL = true; } o += `<li>${h(m[1])}</li>`; } else { if (inL) { o += "</ul>"; inL = false; } if (l.trim()) o += `<p>${h(l.replace(/^#+\s*/, ""))}</p>`; } }); return o + (inL ? "</ul>" : ""); };
+  async function updCheck(manual) {
+    let r;
+    try { r = await inv("update_check"); } catch (e) {
+      say("检查更新失败", String(e));
+      if (manual) openDlg(`<h3>检查更新</h3><p>这次没连上更新服务器：${h(String(e))}。</p><p class="x-sub">更新清单放在 GitHub（xmm1118/ai-grading-desktop）。网络不通时可以稍后再试，或到 Releases 页面手动下载新版。</p><div class="x-row"><button class="x-btn x-btn--p" type="button" data-x>知道了</button></div>`).querySelector("[data-x]").onclick = closeDlg;
+      return null;
+    }
+    UPD.info = r; say("检查更新", { cur: r.current, latest: r.latest, newer: r.newer, portable: r.portable, src: r.source });
+    if (!r.newer) {
+      if (manual) openDlg(`<h3>检查更新</h3><p>已经是最新版本 v${h(r.current)}${r.latest && r.latest !== r.current ? `（服务器上是 v${h(r.latest)}）` : ""}。</p><div class="x-row"><button class="x-btn x-btn--p" type="button" data-x>好的</button></div>`).querySelector("[data-x]").onclick = closeDlg;
+      return r;
+    }
+    if (!manual && D.cfg.updSkip === r.latest) return r;
+    if (!manual && (DLG.open || G)) { deskToast(`有新版本 v${r.latest}`, ["查看", () => updDlg()]); return r; }
+    updDlg(); return r;
+  }
+  function updDlg() {
+    const r = UPD.info; if (!r) return;
+    const mb = r.size ? `，约 ${(r.size / 1048576).toFixed(1)} MB` : "";
+    const d = openDlg(`<h3>发现新版本 v${h(r.latest)}</h3><p class="x-sub">当前 v${h(r.current)}${r.portable ? "（免安装版）" : ""}${mb}</p>
+      <div class="dk-notes">${mdLite(r.notes || "（没有更新说明）")}</div>
+      <p class="x-sub">${r.portable ? "免安装版：新版 exe 会下载到当前 exe 所在的文件夹（放不进去时放到临时文件夹），下完打开文件夹；关掉本程序后改用新文件，数据目录和考试都不变。" : "下载完先核对文件（SHA-256），再打开安装程序；本程序会先把改动存盘再退出。装好后从开始菜单或桌面打开，数据目录和考试都不变。"}</p>
+      <div id="dkUpd" class="dk-upd" role="status" aria-live="polite"></div>
+      <div class="x-row"><button class="x-btn x-btn--p" type="button" data-u="go">${r.portable ? "下载新版" : "下载并安装"}</button><button class="x-btn" type="button" data-u="later">以后再说</button><button class="x-btn" type="button" data-u="skip">跳过这个版本</button></div>`, true);
+    d.onclick = async (e) => {
+      const b = e.target.closest("[data-u]"); if (!b) return;
+      if (b.dataset.u === "later") { if (!UPD.busy) closeDlg(); return; }
+      if (b.dataset.u === "skip") { if (UPD.busy) return; D.cfg.updSkip = r.latest; await inv("cfg_save", { cfg: D.cfg }).catch(() => {}); closeDlg(); deskToast(`已跳过 v${r.latest}，可以在「更多 → 检查更新」里再装。`); return; }
+      if (b.dataset.u === "go" && !UPD.busy) updGo(d, r);
+    };
+  }
+  async function updGo(d, r, silent) {
+    UPD.busy = true; const bar = d ? d.querySelector("#dkUpd") : null; d && d.querySelectorAll("[data-u]").forEach((x) => (x.disabled = x.dataset.u !== "later"));
+    const paint = (p) => { if (!bar) return; const pct = p.total ? Math.floor((p.got * 100) / p.total) : 0;
+      bar.innerHTML = p.phase === "verifying" ? "下载完成，正在核对文件…" : p.phase === "error" ? `<span class="x-low">${h(p.err)}</span>` : `<progress max="100" value="${pct}"></progress> ${p.total ? pct + "%" : ""} ${(p.got / 1048576).toFixed(1)} MB`; };
+    const tm = setInterval(async () => { try { paint(await inv("update_progress")); } catch (e) {} }, 300);
+    try {
+      const path = await inv("update_download"); clearInterval(tm); say("更新已下载", path);
+      if (r.portable) { await inv("update_run", { path, silent: false }); if (bar) bar.innerHTML = `新版已下载：<code>${h(path)}</code><br>关掉本程序后，打开这个新文件即可（旧的 exe 可以删掉）。`; UPD.busy = false; return path; }
+      if (bar) bar.textContent = "正在打开安装程序，本程序先存盘再退出…";
+      await inv("update_run", { path, silent: !!silent });
+      await sleep(600); await window.__deskBeforeExit(); return path;
+    } catch (e) {
+      clearInterval(tm); UPD.busy = false; say("更新失败", String(e));
+      if (bar) bar.innerHTML = `<span class="x-low">更新没完成：${h(String(e))}</span>`;
+      d && d.querySelectorAll("[data-u]").forEach((x) => (x.disabled = false)); return null;
+    }
+  }
+  T.updCheck = updCheck; T.updGo = updGo;
 
   /* ---------- 启动 ---------- */
   async function boot() {
@@ -697,6 +770,7 @@
     if (D.desk.pendingDemo) bg = (await setupDemo()).bg;
     const stp = D.cfg.selftestNext || (D.info.selftest ? D.info.selftest.replace(/x$/, "") : "");
     if (stp) { if (bg) await bg; return selftest(stp); }
+    setTimeout(() => updCheck(false).catch(() => {}), 4000);
     if (D.cfg.guidePending && D.desk.demo) return guideStart();
     if (!D.cfg.guideDone && D.desk.demo) return guideOffer();
   }

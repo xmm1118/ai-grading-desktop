@@ -24,3 +24,8 @@
 .dk-hl { outline: 3px solid hsl(77 54% 61%) !important; outline-offset: 3px; border-radius: 12px; }
 [data-theme="dark"] .dk-guide { background: #1f2430; color: #eef0f3; }
 @media (max-width: 900px) { .dk { margin-left: 0; } .dk-st { max-width: 18ch; } }
+.dk-notes { max-height: 40vh; overflow: auto; background: rgba(0, 0, 0, 0.04); border-radius: 12px; padding: 8px 14px; margin: 8px 0; }
+.dk-notes ul { margin: 4px 0; padding-left: 20px; }
+.dk-notes p { margin: 4px 0; }
+.dk-upd { min-height: 24px; margin: 8px 0; }
+.dk-upd progress { width: min(360px, 70%); vertical-align: middle; }
