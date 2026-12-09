@@ -657,8 +657,35 @@
       headers: { default: new Header({ children: hdr }) }, footers: { default: new Footer({ children: [ft] }) }, children: body }] });
   }
   window.__deskTplPaperDoc = tplPaperDoc;
+  function tplAnswerDoc(P) {
+    const C = tplDocx(P, true), { M, r, p, grid, body, hdr } = C;
+    hdr.push(p([r("标准答案和评分标准", { bold: true, size: 24 })], { alignment: 1 }), p("﹉".repeat(60), { alignment: "center" }));
+    M.secs.forEach((s, si) => {
+      body.push(p([r(`${CN(si + 1)}、${s.title}（共 ${s.n} 题，共 ${fmt(s.sum)} 分）`, { bold: true })]));
+      if (s.items.every(({ q }) => q.type === "单选")) {
+        for (let i = 0; i < s.items.length; i += 10) { const g = s.items.slice(i, i + 10); body.push(grid([["题号", ...g.map((x) => String(x.no))], ["选择", ...g.map((x) => plainStem(x.q.ans || ""))]], 800), p("")); }
+        return;
+      }
+      s.items.forEach(({ no, q, score, subs }) => {
+        body.push(p(`${no}. 答案：${plainStem(q.ans || "")}（${fmt(score)}分）`));
+        const rb = q.rubric || q.expl; if (rb) body.push(p(`评分细则：${plainStem(rb)}`, { indent: { left: 420 } }));
+        subs.forEach((z, zi) => body.push(p(`${subLabel(z, zi)} ${plainStem(z.ans || "")}（${fmt(+z.score || 0)}分）${z.rubric ? "  评分细则：" + plainStem(z.rubric) : ""}`, { indent: { left: 420 } })));
+      });
+    });
+    return tplWrap(C, "", "答案");
+  }
+  window.__deskTplAnswerDoc = tplAnswerDoc;
+  tplExport = async function (P) {
+    if (!P || !P.items || !P.items.length) return toast("试卷为空：先在组卷里加入题目。");
+    if (!window.docx) return alert("Word 组件没加载");
+    const T = tplOf(P), base = `${T.course || P.name || "试卷"}_${T.juan}卷`.replace(/[\\/:*?"<>|]/g, "_");
+    try {
+      for (const [doc, nm] of [[tplPaperDoc(P), "试卷"], [tplAnswerDoc(P), "标准答案"]]) await saveDownload(URL.createObjectURL(await window.docx.Packer.toBlob(doc)), `${base}_${nm}.docx`);
+      if (typeof window.__deskTplPdf === "function") await window.__deskTplPdf(P, base);
+    } catch (e) { alert("一键导出失败：" + ((e && e.message) || e)); }
+  };
   if (typeof render === "function") { const r1 = render; render = function () { const r = r1.apply(this, arguments); tplRow(); return r; }; }
-  async function tplExport(P) { toast("一键导出：功能开发中"); }
+  let tplExport = async function (P) { toast("一键导出：功能开发中"); };
   // 改动 → 自动保存
   if (typeof render === "function") { const r0 = render; render = function () { const r = r0.apply(this, arguments); dirty(); paintBar(); return r; }; }
   document.addEventListener("input", dirty, true);
