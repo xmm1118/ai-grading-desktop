@@ -675,7 +675,7 @@
     return tplWrap(C, "", "答案");
   }
   window.__deskTplAnswerDoc = tplAnswerDoc;
-  tplExport = async function (P) {
+  const tplExport = async function (P) {
     if (!P || !P.items || !P.items.length) return toast("试卷为空：先在组卷里加入题目。");
     if (!window.docx) return alert("Word 组件没加载");
     const T = tplOf(P), base = `${T.course || P.name || "试卷"}_${T.juan}卷`.replace(/[\\/:*?"<>|]/g, "_");
@@ -685,7 +685,6 @@
     } catch (e) { alert("一键导出失败：" + ((e && e.message) || e)); }
   };
   if (typeof render === "function") { const r1 = render; render = function () { const r = r1.apply(this, arguments); tplRow(); return r; }; }
-  let tplExport = async function (P) { toast("一键导出：功能开发中"); };
   // 改动 → 自动保存
   if (typeof render === "function") { const r0 = render; render = function () { const r = r0.apply(this, arguments); dirty(); paintBar(); return r; }; }
   document.addEventListener("input", dirty, true);
