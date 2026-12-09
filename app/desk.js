@@ -589,6 +589,32 @@
       } catch (e) { alert("导出 Word 失败：" + ((e && e.message) || e)); }
     };
   }
+  /* ---------- 组卷：试卷模板（通用 / 安工大 A3） ---------- */
+  const TPL_F = [["school", "学校", "安徽工业大学", 140], ["year", "学年", "2025—2026", 110], ["term", "学期", "第一学期", 90], ["course", "课程", "", 150], ["juan", "卷别", "A", 50], ["form", "考试形式", "闭卷", 70], ["hours", "时长", "120分钟", 80], ["cls", "适用专业班级", "", 180]];
+  function tplOf(P) { const t = (P && P.tplCfg) || {}; const o = { kind: P && P.tpl === "ahut" ? "ahut" : "general" }; TPL_F.forEach(([k, , d]) => { o[k] = t[k] != null ? t[k] : k === "course" ? (P && (P.name || P.subject)) || "" : d; }); return o; }
+  window.__deskTplOf = tplOf;
+  function tplRow() {
+    try {
+      const dur = document.querySelector('[data-zf="dur"]'); if (!dur || typeof S === "undefined" || typeof PI === "undefined") return;
+      const P = S.papers && S.papers[PI]; if (!P) return; const row = dur.closest(".x-row") || dur.parentElement.parentElement;
+      let box = document.getElementById("zjTplRow"); if (box && box.previousElementSibling === row) return; if (box) box.remove();
+      const T = tplOf(P), e = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+      box = document.createElement("div"); box.id = "zjTplRow"; box.className = "x-row"; box.style.marginTop = "8px";
+      box.innerHTML = `<label>模板 <select class="x-in" id="zjTpl" aria-label="试卷模板"><option value="general" ${T.kind === "general" ? "selected" : ""}>通用</option><option value="ahut" ${T.kind === "ahut" ? "selected" : ""}>安工大 A3</option></select></label>`
+        + (T.kind === "ahut" ? TPL_F.map(([k, l, , w]) => `<label>${l} <input class="x-in" data-tplk="${k}" value="${e(T[k])}" style="width:${w}px" aria-label="${l}" /></label>`).join("") + `<button class="x-btn x-btn--p" id="zjTplExp" ${P.items && P.items.length ? "" : "disabled"}>一键导出（试卷+答案 · Word+PDF）</button>` : "");
+      row.after(box);
+      box.addEventListener("change", (ev) => {
+        ev.stopPropagation(); const t = ev.target;
+        if (t.id === "zjTpl") { P.tpl = t.value; if (t.value === "ahut") P.tplCfg = { ...tplOf({ ...P, tpl: "ahut" }) }; box.remove(); tplRow(); }
+        else if (t.dataset.tplk) { P.tplCfg = P.tplCfg || {}; P.tplCfg[t.dataset.tplk] = t.value; }
+        dirty();
+      });
+      box.addEventListener("click", (ev) => { if (ev.target.id === "zjTplExp") { ev.stopPropagation(); tplExport(P); } });
+    } catch (e) { say && say("模板栏", String(e)); }
+  }
+  window.__deskTplRow = tplRow;
+  if (typeof render === "function") { const r1 = render; render = function () { const r = r1.apply(this, arguments); tplRow(); return r; }; }
+  async function tplExport(P) { toast("一键导出：功能开发中"); }
   // 改动 → 自动保存
   if (typeof render === "function") { const r0 = render; render = function () { const r = r0.apply(this, arguments); dirty(); paintBar(); return r; }; }
   document.addEventListener("input", dirty, true);
