@@ -1,0 +1,57 @@
+exe D:\a\ai-grading-desktop\ai-grading-desktop\src-tauri\target\release\ai-grading.exe 18783744
+data dir D:\a\_temp\AI阅卷数据 测试
+PASS 自检 phase1/1b 正常退出 {"code":0,"ms":12757}
+PASS [p1] 首次自动放示范考试 示范考试 
+PASS [p1] 示范考试 6 份模拟答卷 6 
+PASS [p1] 00_项目.json 已写、图片不在 JSON 里 24081 
+PASS [p1] 04_评分/评分.json 已写 48511 
+PASS [p1] 项目文件里没有 Key 占位/Key 
+PASS [p1] 题库/题库.json 已写 5570 
+PASS [p1] 02_答卷原图 有示范答卷图 12 
+PASS [p1] 03_切题 每个学生一个文件夹 6 
+PASS [p1] 05_成绩分析/成绩汇总.csv 7 
+PASS [p1] 快照 20261209-131025_自检 
+PASS [p1] 备份/ 有快照 
+PASS [p1] AI 直连硅基流动（假 Key 应 401） 401 
+PASS [p1] Key 已加密保存 
+PASS [p1] 占位 Key 由程序换成本机存的 Key 发出（假 Key 应 401） 401 
+PASS [p1] .doc 转换接口（坏文件应 501） 501 
+PASS [p1] 导出文件存进 05_成绩分析 
+PASS [p1] 导出考试包 zip 5609797 
+PASS [p1] 导入考试包 → 新考试 示范考试_2 
+PASS [p1] 导入的考试有 00_项目.json 
+PASS [p1] 新建考试 冒烟测试考试 
+PASS [p1b] 切到新考试 冒烟测试考试 
+PASS [p1b] 新考试是空的，题库共用 13 
+PASS [p1b] 改动 1 秒后自动存盘 
+PASS 重启自检 phase2 正常退出 {"code":0,"ms":1237}
+PASS [p2] 重启后回到上次的考试 冒烟测试考试 
+PASS [p2] 重启后读回名单 
+PASS [p2] 重启后读回考试名 冒烟测试考试 
+PASS [p2] 重启后 Key 仍在本机（页面只有占位） 
+PASS [p2] 考试列表 ["冒烟测试考试","示范考试_2","示范考试"] 
+PASS 示范考试/01_试卷 
+PASS 示范考试/02_答卷原图 
+PASS 示范考试/03_切题 
+PASS 示范考试/04_评分 
+PASS 示范考试/05_成绩分析 
+PASS 示范考试/备份 
+PASS 题库/题库.json 
+PASS 数据目录里没有 Key 明文 
+PASS Key 文件是 DPAPI 密文 331
+PASS 示范考试/备份 有快照 
+PASS WebView2 调试端口连上 
+PASS 启动到可用 527ms
+PASS 首次显示上手引导提示 
+PASS 没有页面脚本报错 []
+PASS 点关闭（WM_CLOSE）后退出 329ms
+PASS 关窗前没存的改动已存盘 
+通过 46，失败 0
+exe D:\a\ai-grading-desktop\ai-grading-desktop\src-tauri\target\release\ai-grading.exe 18783744
+data dir D:\a\_temp\AI阅卷数据 测试
+PASS LibreOffice 已装 C:\Program Files\LibreOffice\program\soffice.exe
+PASS 做出样例 .doc 
+PASS .doc 自检退出 {"code":0,"ms":2759}
+PASS [doc] 样例 .doc 在 12288 
+PASS [doc] .doc 转成 .docx LibreOffice 
+通过 5，失败 0

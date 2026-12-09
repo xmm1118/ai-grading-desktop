@@ -1,0 +1,14 @@
+{
+ "ok": [
+  "LibreOffice 已装 C:\\Program Files\\LibreOffice\\program\\soffice.exe",
+  "做出样例 .doc",
+  ".doc 自检退出 {\"code\":0,\"ms\":2759}",
+  "[doc] 样例 .doc 在 12288",
+  "[doc] .doc 转成 .docx LibreOffice"
+ ],
+ "fail": [],
+ "info": {
+  "size:ai-grading.exe": 18783744,
+  "size:AI阅卷系统_0.2.2_x64-setup.exe": 15163814
+ }
+}
